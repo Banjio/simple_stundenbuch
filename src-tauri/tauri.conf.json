@@ -1,0 +1,24 @@
+{
+  "productName": "Stundenbuch",
+  "identifier": "de.stundenbuch.desktop",
+  "version": "0.1.0",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Stundenbuch",
+        "width": 1120,
+        "height": 800,
+        "minWidth": 360
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": false
+  }
+}
