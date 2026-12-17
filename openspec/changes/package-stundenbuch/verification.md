@@ -16,4 +16,9 @@ M3 umfasst Linux, Windows und Android. iOS ist zurückgestellt. [Anleitung](../.
 - Linux PASS. npm run check, npm test, cargo test --offline --locked (7) und python3 tests/native.py mit drei Starts und beiden Exporten.
 - 1.3 PASS. SDK unter ~/Android/Sdk, Command-line Tools 19, Plattform 36, Build-Tools 35 und 36, Emulator 37.3.10, NDK r27d und Temurin 21. Android-SDK-Lizenz ausdrücklich bestätigt. Vier Rust-Android-Ziele installiert. Zwei minimale Rust-Programme für ARM64 und x86_64 mit NDK erfolgreich gelinkt. Keine APK.
 - 1.6 Teilprüfung. QEMU 11.1.4, OVMF, swtpm 0.10.2 im Benutzerprofil aus Arch-Paketen mit SHA-256-Abgleich. Deutsches Microsoft-ISO SHA-256 193BBDE65EC84E298A1C798959489C8375ED501CF973C6D37FA52BB22EE8D43B geprüft. QEMU mit temporären Snapshots unter TCG bis zur DVD-Tastenaufforderung gestartet, TPM und beide optischen Laufwerke erkannt. Windows noch nicht installiert. Emulator erkennt Stundenbuch_API_36, meldet Code 8 ohne /dev/kvm. Regulärer Start mit -accel off abgewiesen. adb devices ohne Gerät.
-- BLOCKED für beschleunigte Starts. Kernel meldet SVM disabled (by BIOS) in MSR_VM_CR. SVM aktivieren und nach Neustart KVM prüfen. Dann Windows einrichten und abnehmen, Android-App mit nativen Dateidialogen fertigstellen, APK bauen und auf dem Emulator prüfen. Weiter mit openspec instructions apply --change package-stundenbuch.
+
+## Nach dem SVM-Neustart am 17.12.2026
+
+- 1.6 PASS für die Testumgebungen. Auf dem Host sind AMD-V, kvm_amd und /dev/kvm verfügbar. emulator -accel-check liefert 0. Das virtuelle Pixel 6 meldete sys.boot_completed=1 und API 36 über ADB. com.android.webview 133.0.6943.137 ist aktiviert. Emulator anschließend beendet.
+- QEMU meldete mit info kvm aktive Beschleunigung. Windows 11 vom geprüften ISO bis zur deutschen Sprachauswahl gestartet. Das Fenster wurde für die manuelle Einrichtung offengelassen.
+- 1.2 BLOCKED bis zur Windows-Einrichtung und Lizenzentscheidung im Gast. Danach Offlineprüfung gemäß README. Aufgaben 1.5 und 1.4 bleiben offen. Der Emulatorstart belegt keine APK- oder App-Funktion.

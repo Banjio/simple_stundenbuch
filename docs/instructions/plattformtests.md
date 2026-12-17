@@ -2,7 +2,9 @@
 
 Alle Befehle im Projektordner `~/ws/stundenbuch_proto` ausführen. Die Skripte nutzen die auf diesem Rechner eingerichteten Werkzeuge im Benutzerprofil. Die vorhandene Android-Installation unter `/opt` bleibt unverändert. Bei 16 GB Arbeitsspeicher Windows und Android am besten nacheinander starten.
 
-## Einmalig SVM aktivieren
+## SVM und KVM prüfen
+
+SVM ist auf diesem Rechner aktiviert. KVM wurde am 17.12.2026 mit Android 36 und dem Windows-11-Setup erfolgreich geprüft. Die folgenden BIOS-Schritte sind nur bei erneuter Deaktivierung nötig.
 
 Der Kernel meldete am 17.12.2026 `SVM disabled (by BIOS) in MSR_VM_CR`. Beim MSI B450 TOMAHAWK MAX mit Ryzen 5 3600 ist SVM eine Einstellung der CPU.
 

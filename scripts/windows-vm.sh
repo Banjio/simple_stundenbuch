@@ -37,6 +37,10 @@ installer="$root/src-tauri/target/x86_64-pc-windows-gnu/release/bundle/nsis/Stun
 if [[ -f "$installer" ]]; then cp "$installer" transfer/Stundenbuch-Setup.exe; fi
 bsdtar --format iso9660 -cf transfer.iso -C transfer .
 tmp=$(mktemp -d)
+if [[ $mode == install && ${STUNDENBUCH_VM_MONITOR:-0} == 1 ]]; then
+  options+=(-monitor "unix:$tmp/monitor.sock,server=on,wait=off")
+  printf "%s\n" "$tmp" > "$vm/monitor-dir"
+fi
 if [[ $mode == check ]]; then
   mkdir "$tmp/tpm"
   cp vars.fd "$tmp/vars.fd"
