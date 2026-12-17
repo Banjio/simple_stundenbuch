@@ -29,7 +29,59 @@ try {
     const people = [],
       days = {};
     window.__TAURI_INTERNALS__ = {
-      invoke: async (cmd, { input, date, changes }) => {
+      invoke: async (cmd, { input, date, changes, filter, format }) => {
+        if (cmd === "load_report") {
+          if (window.failReport) {
+            window.failReport = false;
+            throw "storage";
+          }
+          const groups = people.flatMap((p) => {
+            if (filter.employeeId && filter.employeeId !== p.id) return [];
+            const entries = Object.entries(days).flatMap(([date, records]) => {
+              const e = records[p.id];
+              return e
+                ? [
+                    {
+                      date,
+                      start: e.start,
+                      end: e.end,
+                      pause: e.breakMinutes,
+                      net: e.net,
+                    },
+                  ]
+                : [];
+            });
+            return entries.length
+              ? [
+                  {
+                    id: p.id,
+                    name: p.firstName + " " + p.lastName,
+                    archived: !p.active,
+                    entries,
+                    total: entries[0].net,
+                  },
+                ]
+              : [];
+          });
+          if (window.delayReport) {
+            window.delayReport = false;
+            await new Promise((resolve) => (window.reportReady = resolve));
+          }
+          return {
+            start: filter.anchor,
+            end: filter.end,
+            groups,
+            total: groups.reduce((s, g) => s + g.total, 0),
+          };
+        }
+        if (cmd === "export_report") {
+          if (window.exportFailure) {
+            const err = window.exportFailure;
+            window.exportFailure = null;
+            throw err;
+          }
+          return "/Downloads/Stundenbuch/Test." + format;
+        }
         if (cmd === "list_employees") return structuredClone(people);
         if (cmd === "put_employee") {
           const p = { id: String(people.length + 1), revision: 1, ...input };
@@ -168,6 +220,54 @@ try {
   await page.getByText("0:00 Std.").waitFor();
   assert.equal(await inputs.count(), 9);
   await click("Heute");
+  await page.getByText("17:00 Std.").waitFor();
+  await inputs.first().fill("06:00");
+  await click("Auswertungen");
+  await click("Abbrechen");
+  assert.equal(await inputs.first().inputValue(), "06:00");
+  await page.evaluate(() => (window.failReport = true));
+  await click("Auswertungen");
+  await click("Verwerfen");
+  await click("Erneut versuchen");
+  const period = page.getByRole("combobox", { name: "Zeitraum" });
+  const person = page.locator("fieldset select").last();
+  assert.equal(await period.inputValue(), "month");
+  await period.selectOption("day");
+  await page.locator(".summary strong").getByText("17:00 Std.").waitFor();
+  await page.locator("summary").first().focus();
+  await page.keyboard.press("Enter");
+  await page.locator("tbody").first().waitFor();
+  for (const width of [1280, 768, 360])
+    await shot("auswertung-" + width, width);
+  await page.evaluate(() => (window.delayReport = true));
+  await person.selectOption("4");
+  await page.waitForFunction(() => !!window.reportReady);
+  await person.selectOption("1");
+  await page.evaluate(() => window.reportReady());
+  await page.locator(".summary strong").getByText("7:00 Std.").waitFor();
+  await page.locator("summary").getByText("Archiviert").waitFor();
+  await page.evaluate(() => (window.exportFailure = "storage"));
+  await click("CSV exportieren");
+  await page.getByText(/Export fehlgeschlagen/).waitFor();
+  await click("CSV exportieren");
+  await page.getByText(/Test.csv/).waitFor();
+  await page.evaluate(() => (window.exportFailure = "conflict"));
+  await click("Excel exportieren");
+  await click("Neu laden");
+  await click("Excel exportieren");
+  await page.getByText(/Test.xlsx/).waitFor();
+  await person.selectOption("4");
+  await page.getByText(/Keine gespeicherten Arbeitszeiten/).waitFor();
+  assert.ok(await btn("CSV exportieren").isDisabled());
+  await period.selectOption("year");
+  await period.selectOption("custom");
+  await page.getByLabel(/^Von/).fill("2025-03-01");
+  await page.getByLabel(/^Bis/).fill("2025-02-28");
+  await page.getByRole("alert").waitFor();
+  await shot("zeitraum-fehler", 360);
+  await page.getByLabel(/^Bis/).fill("2025-03-01");
+  await page.getByText(/Keine gespeicherten Arbeitszeiten/).waitFor();
+  await click("Stundenerfassung");
   await page.getByText("17:00 Std.").waitFor();
   assert.deepEqual(errors, []);
   console.log("UI PASS");

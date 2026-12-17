@@ -21,6 +21,14 @@ Beim ersten Start eine Person anlegen, am gewählten Datum Beginn und Ende als H
 
 Die Datei stundenbuch.sqlite3 liegt im Tauri-App-Datenverzeichnis de.stundenbuch.desktop, unter Linux standardmäßig in ~/.local/share/de.stundenbuch.desktop/. Pro Benutzerprofil eigener Bestand. Keine Synchronisation. Ungespeicherte Eingaben überleben keinen Prozessabbruch. Für eine manuelle Dateisicherung alle App-Instanzen schließen und das vollständige Datenverzeichnis kopieren. Vor Rückspielen den aktuellen Ordner separat sichern. Integrierte Sicherung und Wiederherstellung sind für M3 vorgesehen.
 
+## Auswertungen und Export
+
+Nach dem Start **Auswertungen** öffnen. Voreingestellt ist der Monat des zuletzt gewählten Arbeitstags. Das Bezugsdatum bestimmt den Tag, die Woche von Montag bis Sonntag, den Kalendermonat oder das Kalenderjahr. Bei „Freier Zeitraum“ zählen beide Grenztage mit. Die Auswahl umfasst gespeicherte Zeiten, auch von archivierten Personen. Eine Person anklicken oder mit Enter öffnen, um die einzelnen Tage zu sehen.
+
+**CSV exportieren** und **Excel exportieren** schreiben jeweils alle Buchungen der Auswahl, auch bei eingeklappten Details. Jede Zeile enthält einen Arbeitstag einer Person. Die Spalte „Netto (Min.)“ eignet sich zum Summieren. CSV verwendet UTF-8 mit BOM und Semikolon. Namen mit möglichem Formelanfang erhalten in CSV ein schützendes Apostroph. XLSX enthält zusätzlich die numerische Zeitdauer im Format [h]:mm.
+
+Die Dateien liegen im Unterordner Stundenbuch des Downloadordners. Fehlt die Betriebssystemzuordnung, dient der Unterordner Exporte im App-Datenverzeichnis als Ziel. Die App zeigt den vollständigen Pfad an. Weitere Exporte erhalten bei Bedarf eine laufende Nummer. Ändert sich die Auswahl in der Datenbank, die Auswertung vor dem Export neu laden.
+
 ## Prüfen
 
 ```sh

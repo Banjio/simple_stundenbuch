@@ -3,7 +3,15 @@ import json, os, signal, socket, sqlite3, subprocess, tempfile, time
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+import csv
+from datetime import date
+import zipfile
+from xml.etree import ElementTree as ET
 
+# In either fixture year January 1 falls on Wednesday.
+year = 2031 if date.today().year in (2024, 2025) else 2025
+monday = f"{year-1}-12-30"
+sunday = f"{year}-01-05"
 binary = Path("src-tauri/target/debug/stundenbuch").resolve()
 
 def session(root, phase):
@@ -66,6 +74,20 @@ def session(root, phase):
         wait("document.querySelectorAll('.row input').length===6 && document.body.innerText.includes('Jörg Müller')")
         wait("document.body.innerText.includes('Test Muster') && document.body.innerText.includes('8:00 Std.')")
         assert js("return Array.from(document.querySelectorAll('.row input'),e=>e.value)")==["07:00","16:00","60","","",""]
+        if phase==2:
+            click("Auswertungen")
+            wait("document.querySelector('.summary strong')?.innerText==='8:00 Std.'")
+            def choose(index,value):
+                js(f"const s=document.querySelectorAll('fieldset select')[{index}];s.value='{value}';s.dispatchEvent(new Event('change',{{bubbles:true}}))")
+            choose(0,"week")
+            fill("fieldset input",[f"{year}-01-01"])
+            wait("document.querySelector('.summary strong')?.innerText==='15:30 Std.'")
+            choose(1,"2")
+            wait("document.querySelector('.summary strong')?.innerText==='7:30 Std.'")
+            wait(f"document.querySelector('tbody')?.innerText.includes('05.01.{year}')")
+            for label,ext in [("CSV","csv"),("Excel","xlsx")]:
+                click(label+" exportieren")
+                wait(f"document.body.innerText.includes('Stundenbuch_{monday}_{sunday}.{ext}')")
         print("Native phase",phase,"PASS")
         with urlopen(Request(f"http://127.0.0.1:{port}/session/{sid}",method="DELETE"),timeout=10): pass
     finally:
@@ -84,11 +106,32 @@ def session(root, phase):
         driver.wait(timeout=5)
 
 with tempfile.TemporaryDirectory() as root:
+    Path(root,"user-dirs.dirs").write_text(f'XDG_DOWNLOAD_DIR="{root}/Downloads"\n')
     for phase in (1,2):
         session(root,phase)
         path=Path(root)/"de.stundenbuch.desktop/stundenbuch.sqlite3"
         assert path.exists()
         db=sqlite3.connect(path)
         assert db.execute("SELECT COUNT(*) FROM employees").fetchone()==(2,)
-        assert db.execute("SELECT start_time,end_time,break_minutes FROM time_entries").fetchall()==[(420,960,60)]
+        if phase==1:
+            assert db.execute("SELECT start_time,end_time,break_minutes FROM time_entries").fetchall()==[(420,960,60)]
+            db.executemany("INSERT INTO time_entries(employee_id,work_date,start_time,end_time,break_minutes) VALUES(?,?,420,960,?)",
+                           [(1,monday,60),(2,sunday,90),(2,f"{year}-01-06",0)])
+            db.commit()
+        else:
+            assert db.execute("SELECT count(*) FROM time_entries").fetchone()==(4,)
         db.close()
+    folder=Path(root,"Downloads","Stundenbuch")
+    with next(folder.glob("*.csv")).open(encoding="utf-8-sig",newline="") as file:
+        header,row=csv.reader(file,delimiter=";")
+    assert row==[sunday,"2","Jörg Müller","Nein","07:00","16:00","90","450","7:30"]
+    with zipfile.ZipFile(next(folder.glob("*.xlsx"))) as book:
+        assert book.testzip() is None
+        strings=[s.findtext("{*}t") for s in ET.fromstring(book.read("xl/sharedStrings.xml"))]
+        sheet=ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+        def value(cell):
+            v=cell.findtext("{*}v")
+            return strings[int(v)] if cell.get("t")=="s" else v
+        titles,values=[[value(c) for c in r] for r in sheet.findall(".//{*}row")]
+        assert titles==header and values[:8]==row[:8] and float(values[8])*1440==450
+    print("Filtered CSV and XLSX PASS")

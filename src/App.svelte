@@ -4,6 +4,8 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { isTauri } from "@tauri-apps/api/core";
   import { api } from "./api";
+  import Reports from "./Reports.svelte";
+  let reporting = $state(false);
   import {
     draft,
     duration,
@@ -77,6 +79,7 @@
     conflict = false;
   }
   async function load(toStaff = staff, target = date) {
+    reporting = false;
     const request = ++sequence;
     loading = true;
     failed = false;
@@ -231,150 +234,164 @@
       >Stundenbuch</strong
     >
     <button
-      class:selected={!staff}
-      onclick={() => !staff || navigate(() => load(false))}
+      class:selected={!staff && !reporting}
+      onclick={() => (staff || reporting) && navigate(() => load(false))}
       >Stundenerfassung</button
     >
     <button class:selected={staff} onclick={() => navigate(() => load(true))}
       >Mitarbeiter</button
     >
+    <button
+      class:selected={reporting}
+      onclick={() =>
+        navigate(() => {
+          sequence++;
+          staff = false;
+          reporting = true;
+        })}>Auswertungen</button
+    >
   </nav>
 </header>
 <main>
-  <section class="bar">
-    <h1>{staff ? "Mitarbeiter" : "Stundenerfassung"}</h1>
-    {#if staff}<button
-        class="primary"
-        onclick={() => edit()}
-        disabled={loading || failed}>＋ Mitarbeiter anlegen</button
-      >
-    {:else}
-      <div class="dates">
-        <button aria-label="Vortag" onclick={() => move(-1)}>‹</button>
-        <div class="calendar">
-          <span aria-hidden="true"
-            >{new Intl.DateTimeFormat("de-DE", {
-              weekday: "short",
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-            }).format(new SvelteDate(date + "T12:00:00"))}</span
-          ><input
-            aria-label="Arbeitstag"
-            type="date"
-            min="0001-01-01"
-            max="9999-12-31"
-            value={date}
-            onchange={(e) => {
-              const el = e.currentTarget,
-                v = el.value;
-              el.value = date;
-              if (v && v !== date && v.length === 10)
-                navigate(() => load(false, v));
-            }}
-          />
+  {#if reporting}
+    <Reports initial={date} bind:busy />
+  {:else}
+    <section class="bar">
+      <h1>{staff ? "Mitarbeiter" : "Stundenerfassung"}</h1>
+      {#if staff}<button
+          class="primary"
+          onclick={() => edit()}
+          disabled={loading || failed}>＋ Mitarbeiter anlegen</button
+        >
+      {:else}
+        <div class="dates">
+          <button aria-label="Vortag" onclick={() => move(-1)}>‹</button>
+          <div class="calendar">
+            <span aria-hidden="true"
+              >{new Intl.DateTimeFormat("de-DE", {
+                weekday: "short",
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+              }).format(new SvelteDate(date + "T12:00:00"))}</span
+            ><input
+              aria-label="Arbeitstag"
+              type="date"
+              min="0001-01-01"
+              max="9999-12-31"
+              value={date}
+              onchange={(e) => {
+                const el = e.currentTarget,
+                  v = el.value;
+                el.value = date;
+                if (v && v !== date && v.length === 10)
+                  navigate(() => load(false, v));
+              }}
+            />
+          </div>
+          <button aria-label="Folgetag" onclick={() => move(1)}>›</button>
+          <button
+            onclick={() =>
+              date !== localDate() && navigate(() => load(false, localDate()))}
+            >Heute</button
+          >
         </div>
-        <button aria-label="Folgetag" onclick={() => move(1)}>›</button>
-        <button
-          onclick={() =>
-            date !== localDate() && navigate(() => load(false, localDate()))}
-          >Heute</button
+      {/if}
+    </section>
+    {#if loading}<p role="status">Daten werden geladen …</p>
+    {:else if failed}<div role="alert">
+        {error} <button onclick={() => load()}>Erneut versuchen</button>
+      </div>
+    {:else if staff}
+      <div class="panel">
+        <div class="tabs">
+          {#each [false, true] as a (a)}<button
+              aria-pressed={a === archive}
+              onclick={() => (archive = a)}
+              >{a ? "Archiviert" : "Aktiv"} ({people.filter(
+                (p) => p.active !== a,
+              ).length})</button
+            >{/each}
+        </div>
+        {#each visible as p (p.id)}<div class="person">
+            <b>{name(p)}</b>{#if p.active}<button onclick={() => edit(p)}
+                >Bearbeiten</button
+              ><button onclick={() => edit(p, true)}>Archivieren</button>{/if}
+          </div>
+        {:else}<p class="empty">
+            Keine {archive ? "archivierten" : "aktiven"} Mitarbeiter.
+          </p>{/each}
+      </div>
+    {:else if !lines.length}
+      <div class="panel empty">
+        <h2>Keine Mitarbeiter für diesen Tag</h2>
+        <p>Lege eine Person an, um ihre Stunden einzutragen.</p>
+        <button class="primary" onclick={() => edit()}
+          >Ersten Mitarbeiter anlegen</button
         >
       </div>
-    {/if}
-  </section>
-  {#if loading}<p role="status">Daten werden geladen …</p>
-  {:else if failed}<div role="alert">
-      {error} <button onclick={() => load()}>Erneut versuchen</button>
-    </div>
-  {:else if staff}
-    <div class="panel">
-      <div class="tabs">
-        {#each [false, true] as a (a)}<button
-            aria-pressed={a === archive}
-            onclick={() => (archive = a)}
-            >{a ? "Archiviert" : "Aktiv"} ({people.filter((p) => p.active !== a)
-              .length})</button
-          >{/each}
-      </div>
-      {#each visible as p (p.id)}<div class="person">
-          <b>{name(p)}</b>{#if p.active}<button onclick={() => edit(p)}
-              >Bearbeiten</button
-            ><button onclick={() => edit(p, true)}>Archivieren</button>{/if}
+    {:else}
+      <div class="panel book">
+        <div class="row heading">
+          <span>Mitarbeiter</span><span>Beginn</span><span>Ende</span><span
+            >Pause (Min.)</span
+          ><span>Netto</span>
         </div>
-      {:else}<p class="empty">
-          Keine {archive ? "archivierten" : "aktiven"} Mitarbeiter.
-        </p>{/each}
-    </div>
-  {:else if !lines.length}
-    <div class="panel empty">
-      <h2>Keine Mitarbeiter für diesen Tag</h2>
-      <p>Lege eine Person an, um ihre Stunden einzutragen.</p>
-      <button class="primary" onclick={() => edit()}
-        >Ersten Mitarbeiter anlegen</button
-      >
-    </div>
-  {:else}
-    <div class="panel book">
-      <div class="row heading">
-        <span>Mitarbeiter</span><span>Beginn</span><span>Ende</span><span
-          >Pause (Min.)</span
-        ><span>Netto</span>
-      </div>
-      {#each lines as line, i (line.employee.id)}
-        <div class="row" class:changed={line.changed}>
-          <b
-            >{name(line.employee)}{#if !line.employee.active}<small
-                >Archiviert</small
-              >{/if}</b
-          >
-          {#each fields as k (k)}
-            <label
-              ><span>{labels[k]}</span><input
-                aria-label={labels[k] + " " + name(line.employee)}
-                aria-invalid={line.field === k}
-                aria-describedby={line.error ? "error" + i : undefined}
-                disabled={busy}
-                placeholder={k === "pause" ? "0" : "HH:MM"}
-                inputmode={k === "pause" ? "numeric" : "text"}
-                bind:value={forms[i][k]}
-                oninput={() => (status = "")}
-              /></label
+        {#each lines as line, i (line.employee.id)}
+          <div class="row" class:changed={line.changed}>
+            <b
+              >{name(line.employee)}{#if !line.employee.active}<small
+                  >Archiviert</small
+                >{/if}</b
             >
-          {/each}
-          <strong>{line.net === null ? "—" : duration(line.net)}</strong>
-          {#if line.error}<small class="error" id={"error" + i}
-              >{line.error}</small
+            {#each fields as k (k)}
+              <label
+                ><span>{labels[k]}</span><input
+                  aria-label={labels[k] + " " + name(line.employee)}
+                  aria-invalid={line.field === k}
+                  aria-describedby={line.error ? "error" + i : undefined}
+                  disabled={busy}
+                  placeholder={k === "pause" ? "0" : "HH:MM"}
+                  inputmode={k === "pause" ? "numeric" : "text"}
+                  bind:value={forms[i][k]}
+                  oninput={() => (status = "")}
+                /></label
+              >
+            {/each}
+            <strong>{line.net === null ? "—" : duration(line.net)}</strong>
+            {#if line.error}<small class="error" id={"error" + i}
+                >{line.error}</small
+              >{/if}
+          </div>
+        {/each}
+      </div>
+      <footer>
+        <div>
+          {invalid ? "Zwischensumme gültiger Zeilen" : "Tagessumme"}<strong
+            >{duration(total)} Std.</strong
+          >
+        </div>
+        <div role="status">
+          {error ||
+            status ||
+            (changed.length
+              ? changed.length + " ungespeichert"
+              : "")}{#if conflict}<button onclick={() => navigate(() => load())}
+              >Neu laden</button
             >{/if}
         </div>
-      {/each}
-    </div>
-    <footer>
-      <div>
-        {invalid ? "Zwischensumme gültiger Zeilen" : "Tagessumme"}<strong
-          >{duration(total)} Std.</strong
+        <button
+          class="primary"
+          disabled={!changed.length || busy || invalid}
+          onclick={() => save()}
+          >{busy
+            ? "Speichert …"
+            : error && !conflict
+              ? "Erneut versuchen"
+              : "Alle Stunden speichern"}</button
         >
-      </div>
-      <div role="status">
-        {error ||
-          status ||
-          (changed.length
-            ? changed.length + " ungespeichert"
-            : "")}{#if conflict}<button onclick={() => navigate(() => load())}
-            >Neu laden</button
-          >{/if}
-      </div>
-      <button
-        class="primary"
-        disabled={!changed.length || busy || invalid}
-        onclick={() => save()}
-        >{busy
-          ? "Speichert …"
-          : error && !conflict
-            ? "Erneut versuchen"
-            : "Alle Stunden speichern"}</button
-      >
-    </footer>
+      </footer>
+    {/if}
   {/if}
 </main>
 <dialog

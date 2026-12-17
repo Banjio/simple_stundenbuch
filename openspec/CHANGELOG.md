@@ -9,3 +9,7 @@ F01–F07 und Q01–Q06 auf Linux geprüft. [Personal](specs/employee-management
 ## 2026-12-16 – F01 Mitarbeiter anlegen
 
 Verwaiste Testfenster verhindern und Speicherprobleme unterscheiden. [Prüfbericht](changes/archive/2026-12-16-fix-employee-creation/verification.md) · [Personal](specs/employee-management/spec.md)
+
+## 2026-12-17 – M2 Auswertungen
+
+F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einschließlich Archiv, Tagesdetails und lokaler CSV-/XLSX-Export. [Spezifikation](specs/time-reports/spec.md) · [Archiv](changes/archive/2026-12-17-add-time-reports/) · [Prüfbericht](changes/archive/2026-12-17-add-time-reports/verification.md). Nach openspec archive add-time-reports -y alle drei Anforderungen abgeglichen, openspec validate --all --strict erfolgreich (4/4).

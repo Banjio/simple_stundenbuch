@@ -1,4 +1,6 @@
 mod domain;
+mod export;
+mod reports;
 mod storage;
 use domain::{Change, Error, Result};
 use sqlx::SqlitePool;
@@ -41,6 +43,33 @@ async fn save_day(
 ) -> Result<Day> {
     storage::save(book.db(&app).await?, &date, changes).await
 }
+#[tauri::command]
+async fn load_report(
+    app: tauri::AppHandle,
+    book: State<'_, Book>,
+    filter: reports::Selection,
+) -> Result<reports::Report> {
+    reports::read(book.db(&app).await?, &filter).await
+}
+#[tauri::command]
+async fn export_report(
+    app: tauri::AppHandle,
+    book: State<'_, Book>,
+    filter: reports::Selection,
+    expected: reports::Report,
+    format: export::Output,
+) -> Result<String> {
+    let report = reports::verified(book.db(&app).await?, &filter, expected).await?;
+    let dir = app
+        .path()
+        .download_dir()
+        .map(|dir| dir.join("Stundenbuch"))
+        .or_else(|_| app.path().app_data_dir().map(|dir| dir.join("Exporte")))
+        .map_err(|_| Error::Storage)?;
+    tauri::async_runtime::spawn_blocking(move || export::write(&dir, &report, format))
+        .await
+        .map_err(|_| Error::Storage)?
+}
 fn main() -> std::result::Result<(), tauri::Error> {
     tauri::Builder::default()
         .manage(Book(tokio::sync::OnceCell::new()))
@@ -56,7 +85,9 @@ fn main() -> std::result::Result<(), tauri::Error> {
             list_employees,
             put_employee,
             load_day,
-            save_day
+            save_day,
+            load_report,
+            export_report
         ])
         .run(tauri::generate_context!())
 }
