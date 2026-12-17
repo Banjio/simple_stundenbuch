@@ -85,12 +85,12 @@
     message = "";
     try {
       const path = await api.exportReport(filter, report, format);
-      message = "Gespeichert unter " + path;
+      message = path ? "Gespeichert unter " + path : "Export abgebrochen.";
     } catch (e) {
       stale = e === "conflict";
       message = stale
         ? "Die Einträge haben sich geändert. Bitte Auswertung neu laden."
-        : "Export fehlgeschlagen. Bitte den Downloadordner prüfen und erneut versuchen.";
+        : "Export fehlgeschlagen. Bitte einen freien Dateinamen mit passender Endung und einen beschreibbaren Ordner wählen.";
     } finally {
       busy = false;
     }

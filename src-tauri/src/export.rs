@@ -99,31 +99,18 @@ fn excel(report: &Report) -> std::result::Result<Vec<u8>, rust_xlsxwriter::XlsxE
     sheet.autofilter(0, 0, i, 8)?;
     book.save_to_buffer()
 }
-pub fn write(dir: &Path, report: &Report, format: Output) -> Result<String> {
-    let (ext, data) = match format {
-        Output::Csv => ("csv", csv_data(report)?),
-        Output::Xlsx => ("xlsx", excel(report).map_err(|_| Error::Storage)?),
+pub fn write(dest: &Path, report: &Report, format: Output) -> Result<String> {
+    let data = match format {
+        Output::Csv => csv_data(report)?,
+        Output::Xlsx => excel(report).map_err(|_| Error::Storage)?,
     };
-    std::fs::create_dir_all(dir).map_err(|_| Error::Storage)?;
+    let dir = dest.parent().ok_or(Error::Storage)?;
     let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|_| Error::Storage)?;
     tmp.write_all(&data)
         .and_then(|_| tmp.as_file().sync_all())
         .map_err(|_| Error::Storage)?;
-    let stem = format!("Stundenbuch_{}_{}", report.start, report.end);
-    for i in 0..10000 {
-        let suffix = if i == 0 {
-            String::new()
-        } else {
-            format!("_{i}")
-        };
-        let dest = dir.join(format!("{stem}{suffix}.{ext}"));
-        match tmp.persist_noclobber(&dest) {
-            Ok(_) => return Ok(dest.to_string_lossy().into_owned()),
-            Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => tmp = e.file,
-            Err(_) => return Err(Error::Storage),
-        }
-    }
-    Err(Error::Storage)
+    tmp.persist_noclobber(dest).map_err(|_| Error::Storage)?;
+    Ok(dest.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]
@@ -151,9 +138,9 @@ mod tests {
                 }],
             }],
         };
-        let a = write(dir.path(), &r, Output::Csv).unwrap();
-        let b = write(dir.path(), &r, Output::Csv).unwrap();
-        assert_ne!(a, b);
+        let a = write(&dir.path().join("Auswahl.csv"), &r, Output::Csv).unwrap();
+        let b = write(&dir.path().join("Auswahl.csv"), &r, Output::Csv);
+        assert_eq!(b, Err(Error::Storage));
         let mut reader = csv::ReaderBuilder::new()
             .delimiter(b';')
             .from_path(&a)

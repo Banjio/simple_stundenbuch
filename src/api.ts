@@ -32,10 +32,24 @@ type Change = {
   breakMinutes: number;
   expectedRevision: number | null;
 };
+export type Hours = { start: string; end: string; breakMinutes: number };
+export type Correction = {
+  person: string;
+  at: string;
+  before: Hours;
+  after: Hours;
+};
 export const api = {
+  standard: () => invoke<Hours | null>("load_standard"),
+  setStandard: (hours: Hours) => invoke<Hours>("save_standard", { hours }),
+  history: (date: string) => invoke<Correction[]>("load_history", { date }),
+  backup: () => invoke<string | null>("save_backup"),
+  choose: () => invoke<string | null>("choose_backup"),
+  finish: (confirm: boolean) =>
+    invoke<string | null>("finish_restore", { confirm }),
   report: (filter: Filter) => invoke<Report>("load_report", { filter }),
   exportReport: (filter: Filter, expected: Report, format: "csv" | "xlsx") =>
-    invoke<string>("export_report", { filter, expected, format }),
+    invoke<string | null>("export_report", { filter, expected, format }),
   day: (date: string) => invoke<Day>("load_day", { date }),
   save: (date: string, changes: Change[]) =>
     invoke<Day>("save_day", { date, changes }),

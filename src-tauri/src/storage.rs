@@ -128,3 +128,53 @@ pub async fn save(db: &SqlitePool, day: &str, changes: Vec<Change>) -> Result<Da
 }
 #[cfg(test)]
 mod tests;
+
+#[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Hours {
+    start: String,
+    end: String,
+    break_minutes: i64,
+}
+impl Hours {
+    fn new((a, b, p): (i64, i64, i64)) -> Self {
+        Self {
+            start: clock(a),
+            end: clock(b),
+            break_minutes: p,
+        }
+    }
+}
+pub async fn standard(db: &SqlitePool) -> Result<Option<Hours>> {
+    Ok(
+        sqlx::query_as("SELECT start_time,end_time,pause FROM standard_hours")
+            .fetch_optional(db)
+            .await?
+            .map(Hours::new),
+    )
+}
+pub async fn set_standard(db: &SqlitePool, h: Hours) -> Result<Hours> {
+    let (a, b, _) = interval(&h.start, &h.end, h.break_minutes)?;
+    Ok(Hours::new(sqlx::query_as("INSERT INTO standard_hours VALUES(1,?,?,?) ON CONFLICT(id) DO UPDATE SET start_time=excluded.start_time,end_time=excluded.end_time,pause=excluded.pause RETURNING start_time,end_time,pause").bind(a).bind(b).bind(h.break_minutes).fetch_one(db).await?))
+}
+#[derive(Serialize, Debug)]
+pub struct Correction {
+    pub person: String,
+    at: String,
+    before: Hours,
+    after: Hours,
+}
+pub async fn history(db: &SqlitePool, day: &str) -> Result<Vec<Correction>> {
+    date(day)?;
+    let rows=sqlx::query("SELECT e.first_name || ' ' || e.last_name || ' · ' || e.id, c.changed_at, old_start,old_end,old_pause,new_start,new_end,new_pause FROM corrections c JOIN time_entries t ON c.entry_id=t.id JOIN employees e ON e.id=t.employee_id WHERE t.work_date=? ORDER BY c.id DESC").bind(day).fetch_all(db).await?;
+    rows.into_iter()
+        .map(|r| {
+            Ok(Correction {
+                person: r.try_get(0)?,
+                at: format!("{}Z", r.try_get::<String, _>(1)?.replace(' ', "T")),
+                before: Hours::new((r.try_get(2)?, r.try_get(3)?, r.try_get(4)?)),
+                after: Hours::new((r.try_get(5)?, r.try_get(6)?, r.try_get(7)?)),
+            })
+        })
+        .collect()
+}

@@ -19,7 +19,7 @@ npm start baut das Frontend und startet die Tauri-App über Cargo. Nach dem Buil
 
 Beim ersten Start eine Person anlegen, am gewählten Datum Beginn und Ende als HH:MM eintragen, optional Pausenminuten ergänzen und „Alle Stunden speichern“ wählen. Zum Korrigieren den Tag erneut öffnen. Archivierte Personen bleiben an Tagen mit gespeicherten Zeiten sichtbar.
 
-Die Datei stundenbuch.sqlite3 liegt im Tauri-App-Datenverzeichnis de.stundenbuch.desktop, unter Linux standardmäßig in ~/.local/share/de.stundenbuch.desktop/. Pro Benutzerprofil eigener Bestand. Keine Synchronisation. Ungespeicherte Eingaben überleben keinen Prozessabbruch. Für eine manuelle Dateisicherung alle App-Instanzen schließen und das vollständige Datenverzeichnis kopieren. Vor Rückspielen den aktuellen Ordner separat sichern. Integrierte Sicherung und Wiederherstellung sind für M3 vorgesehen.
+Die Datei stundenbuch.sqlite3 liegt im Tauri-App-Datenverzeichnis de.stundenbuch.desktop, unter Linux standardmäßig in ~/.local/share/de.stundenbuch.desktop/. Pro Benutzerprofil eigener Bestand. Keine Synchronisation. Ungespeicherte Eingaben überleben keinen Prozessabbruch. Für eine manuelle Dateisicherung alle App-Instanzen schließen und das vollständige Datenverzeichnis kopieren. Vor Rückspielen den aktuellen Ordner separat sichern.
 
 ## Auswertungen und Export
 
@@ -27,7 +27,7 @@ Nach dem Start **Auswertungen** öffnen. Voreingestellt ist der Monat des zuletz
 
 **CSV exportieren** und **Excel exportieren** schreiben jeweils alle Buchungen der Auswahl, auch bei eingeklappten Details. Jede Zeile enthält einen Arbeitstag einer Person. Die Spalte „Netto (Min.)“ eignet sich zum Summieren. CSV verwendet UTF-8 mit BOM und Semikolon. Namen mit möglichem Formelanfang erhalten in CSV ein schützendes Apostroph. XLSX enthält zusätzlich die numerische Zeitdauer im Format [h]:mm.
 
-Die Dateien liegen im Unterordner Stundenbuch des Downloadordners. Fehlt die Betriebssystemzuordnung, dient der Unterordner Exporte im App-Datenverzeichnis als Ziel. Die App zeigt den vollständigen Pfad an. Weitere Exporte erhalten bei Bedarf eine laufende Nummer. Ändert sich die Auswahl in der Datenbank, die Auswertung vor dem Export neu laden.
+Im Dialog „Speichern unter“ kannst du Ordner und Dateinamen wählen. Bestehende Dateien bleiben geschützt. Bei Abbruch entsteht keine Datei. Hat sich die Auswahl geändert, lade die Auswertung vor dem Export neu.
 
 ## Prüfen
 
@@ -46,6 +46,33 @@ python3 tests/native.py
 OPENSPEC_TELEMETRY=0 openspec validate --all --strict
 ```
 
-Der Browserlauf benötigt Chromium (Pfad über CHROMIUM einstellbar) und simuliert IPC. Der native Test benötigt Linux mit grafischer Sitzung, Python 3 und WebKitWebDriver. Er öffnet zwei Instanzen nacheinander mit temporärem Datenordner. Nur der lokale Treiber benötigt eine Loopback-Verbindung. OpenSpec 2.4.1 dient der Entwicklung.
+Der Browserlauf benötigt Chromium (Pfad über CHROMIUM einstellbar) und simuliert IPC. Der native Test benötigt Linux mit grafischer Sitzung, Python 3 und WebKitWebDriver. Er benötigt außerdem einen C-Compiler, pkg-config und GTK-3-Header für die Dialogsteuerung und öffnet drei Instanzen nacheinander mit temporärem Datenordner. Nur der lokale Treiber benötigt eine Loopback-Verbindung. OpenSpec 2.4.1 dient der Entwicklung.
 
 [Steckbrief](openspec/projektsteckbrief-stundenbuch.md) · [Änderungen](openspec/CHANGELOG.md) · [Screenshots](docs/evidence/)
+
+## Zeiten übernehmen und korrigieren
+
+**Standardzeit** speichert eine gemeinsame Vorlage und trägt sie in leere Zeilen ein. **Vortag übernehmen** nutzt die gespeicherten Stunden des vorherigen Kalendertags je Mitarbeiter. Bereits ausgefüllte Zeilen bleiben in beiden Fällen erhalten. Prüfe den Entwurf und wähle **Alle Stunden speichern**.
+
+**Korrekturen** zeigt für den ausgewählten Arbeitstag die alten und neuen Zeiten mit lokalem Änderungszeitpunkt. Die Aufzeichnung beginnt mit dem ersten Start der M3-Version. Ersteinträge und unveränderte Zeiten erscheinen hier nicht.
+
+## Sichern und wiederherstellen
+
+1. Schließe weitere Instanzen. Wähle **Sicherung → Sicherung erstellen** und einen freien Dateinamen auf einem geschützten Datenträger. Die Datei enthält alle Mitarbeiter, Buchungen, Korrekturen und die Vorlage. Sie ist unverschlüsselt und auf 128 MiB begrenzt.
+2. Wähle **Sicherung → Sicherung öffnen** und eine eigene vertrauenswürdige Datei mit der Endung `.stundenbuch`. Prüfe den angezeigten Pfad. **Abbrechen** lässt den Datenbestand unverändert.
+3. **Daten ersetzen** ersetzt den gesamten Bestand. Die App prüft die Datei und erstellt vor dem Ersetzen eine Kopie des aktuellen Stands im Unterordner `Sicherungen` des App-Datenverzeichnisses. Die Meldung zeigt den Pfad. Diese Kopie lässt sich auf demselben Weg öffnen. Bei einem Fehler bleibt die Datenbank unverändert.
+
+Die Prüfsumme erkennt beschädigte Dateien. Sie schützt nicht vor gezielter Manipulation. CSV und Excel sind reine Auswertungen.
+
+## Windows x64
+
+Zum Bauen unter Windows werden Node und npm, Rust mit dem Ziel `x86_64-pc-windows-msvc`, Visual Studio Build Tools mit C++ und Windows SDK sowie WebView2 benötigt. Im Projektordner ausführen.
+
+```powershell
+npm ci
+npm run package:windows
+```
+
+Der Build erzeugt `src-tauri/target/x86_64-pc-windows-msvc/release/stundenbuch.exe` und das Setup unter `release/bundle/nsis/`. Das Setup installiert für den aktuellen Benutzer und lädt keine WebView nach. Auf dem Zielrechner muss WebView2 bereits installiert sein. Die Daten liegen unter `%APPDATA%\de.stundenbuch.desktop`. Vor dem Wechsel von einer älteren Version bei geschlossener App den Datenordner sichern.
+
+Für die Abnahme ein leeres Windows-Testprofil verwenden. Offline installieren, eine Testperson und einen Arbeitstag anlegen, die App beenden und wieder öffnen. Zeiten korrigieren, Protokoll prüfen, beide Exportdialoge mit Abbruch und eigenem Ziel testen. Sicherung erstellen, Daten ändern und Sicherung zurückspielen. Anschließend erneut starten und Daten vergleichen. Die native Abnahme steht aus.

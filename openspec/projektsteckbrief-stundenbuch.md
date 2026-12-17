@@ -2,9 +2,9 @@
 
 **Version:** 1.0  
 **Stand:** 17. Dezember 2026<br>
-**Aktueller Meilenstein:** M2 – Auswertungen (abgeschlossen)<br>
+**Aktueller Meilenstein:** M3 – Komfort, Stabilität und Packaging (in Arbeit)<br>
 **Entwicklungsskill:** `build-local-app`  
-**Status:** M1 und M2 auf Linux verifiziert und archiviert (siehe [Changelog](CHANGELOG.md))
+**Status:** M1, M2 und M3-Funktionen F11–F13 auf Linux verifiziert und archiviert (siehe [Changelog](CHANGELOG.md))
 
 ## 1. Projektziel
 
@@ -111,6 +111,10 @@ Keine zusätzlichen Dashboards und keine eigenständige Statistikseite in M1.
 | active                 | BOOLEAN, intern SQLite-kompatibel |
 | created_at, updated_at | Zeitstempel                       |
 
+**Geplante Erweiterung des Mitarbeitermodells**
+
+- [ ] [F01 – Mitarbeiter verwalten](specs/employee-management/spec.md) – Eine optionale Adresse ergänzen. Die Datenbank soll eine fehlende Adresse zulassen (`NULL`). Beim Anlegen und Bearbeiten darf das Feld leer bleiben. Eine eingetragene Adresse soll sich wieder entfernen lassen. Bestehende Mitarbeiter bleiben ohne Nachpflege gültig.
+
 **time_entries**
 
 | Feld                   | Typ / Zweck                                  |
@@ -148,11 +152,11 @@ Diese Annahmen dürfen bei einem nachweisbaren Widerspruch zum Projektziel nicht
 | M3 – Komfort, Stabilität und Packaging | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Windows-EXE/Installer, Android- und iOS-Unterstützung nach Verfügbarkeit | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
 | M4 – Optionale Sprachfunktionen | Lokale Spracheingabe (Speech-to-Text), optionale Sprachausgabe (Text-to-Speech) | Erkannten Text in Arbeitszeitvorschläge umwandeln, Vorschau und explizite Bestätigung vor Speicherung; Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen |
 
-M3 und M4 sind ausdrücklich nicht Teil der aktuellen Implementierung. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
+M3 ist beauftragt. M4 bleibt zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
 
-### Offene Anpassung nach M2
+### Ergänzung zu M2
 
-- [ ] [F10 – Lokaler Export](specs/time-reports/spec.md#requirement-f10-lokaler-export) – Bei „CSV exportieren“ und „Excel exportieren“ soll sich ein modaler „Speichern unter“-Dialog des Betriebssystems öffnen. Der Nutzer wählt den lokalen Speicherort und kann den vorgeschlagenen Dateinamen ändern. Die App schreibt die Datei erst nach Bestätigung. Beim Abbrechen entsteht keine Datei.
+- [x] [F10 – Lokaler Export](specs/time-reports/spec.md#requirement-f10-lokaler-export) – Bei „CSV exportieren“ und „Excel exportieren“ soll sich ein modaler „Speichern unter“-Dialog des Betriebssystems öffnen. Der Nutzer wählt den lokalen Speicherort und kann den vorgeschlagenen Dateinamen ändern. Die App schreibt die Datei erst nach Bestätigung. Beim Abbrechen entsteht keine Datei.
 
 ## 7. Spec-Driven Development mit OpenSpec
 

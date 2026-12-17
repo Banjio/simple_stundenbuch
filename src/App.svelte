@@ -3,7 +3,7 @@
   import { onMount, tick } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { isTauri } from "@tauri-apps/api/core";
-  import { api } from "./api";
+  import { api, type Hours, type Correction } from "./api";
   import Reports from "./Reports.svelte";
   let reporting = $state(false);
   import {
@@ -28,7 +28,9 @@
     status = $state(""),
     conflict = $state(false);
   let dialog: HTMLDialogElement;
-  let mode = $state<"edit" | "archive" | "leave">("edit"),
+  let mode = $state<
+      "edit" | "archive" | "leave" | "backup" | "history" | "standard"
+    >("edit"),
     person = $state<Employee>(),
     first = $state(""),
     last = $state(""),
@@ -155,7 +157,7 @@
       );
       accept(result);
       status = "Alle Stunden gespeichert.";
-      if (leave) next();
+      if (leave) queueMicrotask(next);
     } catch (e) {
       conflict = e === "conflict";
       error = conflict
@@ -218,6 +220,123 @@
       busy = false;
     }
   }
+  let template = $state<Draft>({ start: "", end: "", pause: "" });
+  let historyRows = $state<Correction[]>([]);
+  let selected = $state(""),
+    notice = $state(""),
+    ready = $state(false);
+  async function tools(kind: "standard" | "history" | "backup") {
+    if (busy) return;
+    mode = kind;
+    problem = "";
+    notice = "";
+    selected = "";
+    ready = false;
+    busy = true;
+    await tick();
+    dialog.showModal();
+    try {
+      if (kind === "standard") {
+        const h = await api.standard();
+        template = h
+          ? { start: h.start, end: h.end, pause: String(h.breakMinutes) }
+          : { start: "", end: "", pause: "" };
+      } else if (kind === "history") historyRows = await api.history(date);
+      ready = true;
+    } catch {
+      problem = "Laden fehlgeschlagen. Bitte erneut öffnen.";
+    } finally {
+      busy = false;
+    }
+  }
+  function applyHours(source: (id: string) => Hours | undefined) {
+    let count = 0;
+    for (const [i, line] of lines.entries()) {
+      if (!line.employee.active || line.entry || line.changed) continue;
+      const h = source(line.employee.id);
+      if (h) {
+        forms[i] = {
+          start: h.start,
+          end: h.end,
+          pause: String(h.breakMinutes),
+        };
+        count++;
+      }
+    }
+    status = count
+      ? count + " übernommen · ungespeichert"
+      : "Keine passenden leeren Zeilen.";
+  }
+  async function previous() {
+    if (busy) return;
+    busy = true;
+    const d = new SvelteDate(date + "T12:00:00");
+    d.setDate(d.getDate() - 1);
+    try {
+      const data = await api.day(localDate(d));
+      const times = new Map(data.rows.map((r) => [r.employee.id, r.entry]));
+      applyHours((id) => times.get(id) ?? undefined);
+    } catch {
+      status = "Vortag konnte nicht geladen werden.";
+    } finally {
+      busy = false;
+    }
+  }
+  async function useStandard() {
+    const check = preview(template, false);
+    if (check.error || check.net === null) {
+      problem = check.error || "Bitte Beginn und Ende eingeben.";
+      return;
+    }
+    busy = true;
+    try {
+      const h = await api.setStandard({
+        start: template.start,
+        end: template.end,
+        breakMinutes: Number(template.pause),
+      });
+      applyHours(() => h);
+      dialog.close();
+    } catch {
+      problem = "Vorlage konnte nicht gespeichert werden.";
+    } finally {
+      busy = false;
+    }
+  }
+  async function backup(action: "save" | "choose" | "cancel" | "restore") {
+    if (busy) return;
+    busy = true;
+    problem = "";
+    notice = "";
+    try {
+      if (action === "save") {
+        const path = await api.backup();
+        notice = path
+          ? "Sicherung gespeichert unter " + path
+          : "Sicherung abgebrochen.";
+      } else if (action === "choose") {
+        selected = (await api.choose()) ?? "";
+      } else {
+        selected = "";
+        const path = await api.finish(action === "restore");
+        if (path) {
+          await load(false);
+          notice =
+            "Wiederherstellung abgeschlossen. Vorheriger Stand unter " + path;
+        }
+      }
+    } catch {
+      problem =
+        action === "save"
+          ? "Sicherung fehlgeschlagen. Bitte einen freien Dateinamen und beschreibbaren Ordner wählen."
+          : "Wiederherstellung fehlgeschlagen. Bitte Sicherung und Speicherplatz prüfen.";
+    } finally {
+      busy = false;
+    }
+  }
+  function describe(h: Hours) {
+    return h.start + "–" + h.end + " · " + h.breakMinutes + " min Pause";
+  }
 </script>
 
 <header>
@@ -249,6 +368,11 @@
           staff = false;
           reporting = true;
         })}>Auswertungen</button
+    >
+    <button
+      class="security"
+      disabled={busy || loading}
+      onclick={() => navigate(() => tools("backup"))}>Sicherung</button
     >
   </nav>
 </header>
@@ -331,6 +455,17 @@
         >
       </div>
     {:else}
+      <div class="tools">
+        <button disabled={busy} onclick={() => tools("standard")}
+          >Standardzeit</button
+        >
+        <button disabled={busy || date === "0001-01-01"} onclick={previous}
+          >Vortag übernehmen</button
+        >
+        <button disabled={busy} onclick={() => tools("history")}
+          >Korrekturen</button
+        >
+      </div>
       <div class="panel book">
         <div class="row heading">
           <span>Mitarbeiter</span><span>Beginn</span><span>Ende</span><span
@@ -385,7 +520,7 @@
           disabled={!changed.length || busy || invalid}
           onclick={() => save()}
           >{busy
-            ? "Speichert …"
+            ? "Bitte warten …"
             : error && !conflict
               ? "Erneut versuchen"
               : "Alle Stunden speichern"}</button
@@ -399,9 +534,93 @@
   aria-labelledby="title"
   oncancel={(e) => {
     if (busy) e.preventDefault();
+    else if (selected) {
+      e.preventDefault();
+      void backup("cancel");
+    }
   }}
 >
-  {#if mode === "leave"}<h2 id="title">Ungespeicherte Änderungen</h2>
+  {#if mode === "backup" || mode === "history" || mode === "standard"}
+    <h2 id="title">
+      {mode === "backup"
+        ? "Datensicherung"
+        : mode === "history"
+          ? "Korrekturen"
+          : "Standardzeit"}
+    </h2>
+    {#if !ready && busy}<p role="status">Laden …</p>
+    {:else if mode === "backup"}
+      {#if selected}
+        <p>
+          Alle Mitarbeiter, Zeiten, Korrekturen und die Vorlage durch diese
+          Sicherung ersetzen?
+        </p>
+        <p><b>{selected}</b></p>
+        <p>Der aktuelle Stand wird vorher automatisch gesichert.</p>
+        <div class="actions">
+          <button disabled={busy} onclick={() => backup("cancel")}
+            >Abbrechen</button
+          ><button
+            class="danger"
+            disabled={busy}
+            onclick={() => backup("restore")}>Daten ersetzen</button
+          >
+        </div>
+      {:else}
+        <p>
+          Die Sicherung enthält alle gespeicherten Daten. Bewahre die
+          unverschlüsselte Datei an einem geschützten Ort auf.
+        </p>
+        <div class="backup-actions">
+          <button class="primary" disabled={busy} onclick={() => backup("save")}
+            >Sicherung erstellen</button
+          >
+          <button disabled={busy} onclick={() => backup("choose")}
+            >Sicherung öffnen</button
+          >
+        </div>
+      {/if}
+      <p role="status">{busy ? "Bitte warten …" : notice}</p>
+    {:else if mode === "history" && ready}
+      <p>Arbeitstag {date.split("-").reverse().join(".")}</p>
+      {#each historyRows as item (item)}
+        <article>
+          <b>{item.person}</b><small
+            >{new Date(item.at).toLocaleString("de-DE")}</small
+          >
+          <p>
+            Vorher {describe(item.before)}<br />Danach {describe(item.after)}
+          </p>
+        </article>
+      {:else}<p>Keine Korrekturen für diesen Tag.</p>{/each}
+    {:else if ready}
+      <p>
+        Die Vorlage gilt für alle Mitarbeiter. Nur leere Zeilen werden
+        ausgefüllt. Prüfe die Zeiten vor dem Speichern.
+      </p>
+      {#each fields as k (k)}
+        <label
+          >{labels[k]}<input
+            disabled={busy}
+            placeholder={k === "pause" ? "0" : "HH:MM"}
+            bind:value={template[k]}
+            inputmode={k === "pause" ? "numeric" : "text"}
+          /></label
+        >
+      {/each}
+    {/if}
+    {#if problem}<p role="alert">{problem}</p>{/if}
+    {#if !selected}<div class="actions">
+        <button disabled={busy} onclick={() => dialog.close()}>Schließen</button
+        >
+        {#if mode === "standard" && ready}<button
+            class="primary"
+            disabled={busy}
+            onclick={useStandard}>Vorlage speichern und anwenden</button
+          >{/if}
+      </div>{/if}
+  {:else if mode === "leave"}
+    <h2 id="title">Ungespeicherte Änderungen</h2>
     <p>Stunden vor dem Verlassen speichern?</p>
     <div class="actions">
       <button onclick={() => dialog.close()}>Abbrechen</button><button

@@ -13,3 +13,11 @@ Verwaiste Testfenster verhindern und Speicherprobleme unterscheiden. [Prüfberic
 ## 2026-12-17 – M2 Auswertungen
 
 F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einschließlich Archiv, Tagesdetails und lokaler CSV-/XLSX-Export. [Spezifikation](specs/time-reports/spec.md) · [Archiv](changes/archive/2026-12-17-add-time-reports/) · [Prüfbericht](changes/archive/2026-12-17-add-time-reports/verification.md). Nach openspec archive add-time-reports -y alle drei Anforderungen abgeglichen, openspec validate --all --strict erfolgreich (4/4).
+
+## 2026-12-17 – M2 Speicherort wählen
+
+[F10](specs/time-reports/spec.md) · [Archiv und Prüfung](changes/archive/2026-12-17-choose-export-file/verification.md) · CSV und Excel mit nativem Speicherdialog unter Linux verifiziert.
+
+## 2026-12-17 – M3 Desktopfunktionen
+
+[F11 Sicherung](specs/local-persistence/spec.md), [F12–F13 Verlauf und Vorlagen](specs/daily-time-capture/spec.md) · [Archiv und Prüfung](changes/archive/2026-12-17-protect-and-reuse-hours/verification.md) · Linux erfolgreich. Paketierung und Zieltests stehen aus.

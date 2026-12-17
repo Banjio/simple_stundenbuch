@@ -1,0 +1,6 @@
+17.12.2026 · Linux x86_64 · PASS für F11–F13
+- 1.1–1.3 cargo test --offline --locked (7 Tests). upgrade_history_and_restore migriert Version 1 mit Buchung, prüft Konflikt-Rollback, Vorlage, Sicherung, Rücksicherung und Neustart. rollback_on_invalid_interval prüft eine Datei mit korrekter Prüfsumme und ungültigem Inhalt. lifecycle prüft Archiv und Korrektur.
+- 1.4 npm run check, lint, format, npm test, npm run build, cargo fmt -- --check, cargo clippy --offline --locked --all-targets -- -D warnings, cargo build --offline --locked erfolgreich. npm audit ohne Befund, cargo-audit nicht installiert.
+- npm run ui mit simuliertem IPC und Netzsperre erfolgreich, Tastatur, Abbruch, Teilentwurf und Felder geprüft. Sichtprüfung docs/evidence/tag-{360,768,1280}.png, korrekturen.png, standardzeit.png und wiederherstellen.png. Leerhinweis zur Vorlage korrigiert und erneut getestet.
+- python3 tests/native.py nach Korrektur der Pfeilauswahl erfolgreich. Drei Starts mit isoliertem Profil, GTK-Dialoge und echte SQLite, Vortag, Standardzeit, Korrektur, Abbruch, Sicherheitskopie, Wiederherstellung und erneutes Öffnen einschließlich Vorlage. Externe HTTP-Proxys auf gesperrten lokalen Port gesetzt.
+- Q06 OpenSpec 2.4.1 strict. Zielpakete und Gerätetests separat offen.

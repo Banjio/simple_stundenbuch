@@ -61,12 +61,15 @@ pub struct Change {
 }
 impl Change {
     pub fn interval(&self) -> Result<(i64, i64, i64)> {
-        let (a, b) = (minutes(&self.start)?, minutes(&self.end)?);
-        if b <= a || !(0..=b - a).contains(&self.break_minutes) {
-            return Err(Error::Invalid);
-        }
-        Ok((a, b, b - a - self.break_minutes))
+        interval(&self.start, &self.end, self.break_minutes)
     }
+}
+pub fn interval(start: &str, end: &str, pause: i64) -> Result<(i64, i64, i64)> {
+    let (a, b) = (minutes(start)?, minutes(end)?);
+    if b <= a || !(0..=b - a).contains(&pause) {
+        return Err(Error::Invalid);
+    }
+    Ok((a, b, b - a - pause))
 }
 #[cfg(test)]
 mod tests {

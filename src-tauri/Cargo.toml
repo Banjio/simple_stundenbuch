@@ -5,21 +5,29 @@ edition="2021"
 rust-version="1.87"
 
 [build-dependencies]
-tauri-build="2"
+tauri-build= { version = "2", features = [] }
 
 [dependencies]
-tauri={version="2",features=["custom-protocol"]}
-serde={version="1",features=["derive"]}
-sqlx={version="0.8",default-features=false,features=["runtime-tokio","sqlite","migrate","macros"]}
+tauri= {version="2",features= ["custom-protocol"] }
+serde= {version="1",features= ["derive"] }
+sqlx= {version="0.8",default-features=false,features= ["runtime-tokio", "sqlite", "migrate", "macros"] }
 chrono="0.4"
-tokio={version="1",features=["sync"]}
+tokio= {version="1",features= ["sync"] }
 
 rust_xlsxwriter="0.90"
 csv="1"
+sha2="0.10"
+serde_json="1"
 tempfile="3"
 
 [dev-dependencies]
-tokio={version="1",features=["macros","rt-multi-thread"]}
+tokio= {version="1",features= ["macros", "rt-multi-thread"] }
 
 [profile.dev]
 debug=0
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+rfd = { version = "0.15.4", default-features = false }

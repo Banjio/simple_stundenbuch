@@ -19,7 +19,7 @@ def session(root, phase):
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     env = dict(os.environ, TAURI_WEBVIEW_AUTOMATION="true",
-               XDG_DATA_HOME=root, XDG_CACHE_HOME=root, XDG_CONFIG_HOME=root,
+               GTK_MODULES=root+"/chooser.so", TEST_CHOICE=root+"/choice", XDG_DATA_HOME=root, XDG_CACHE_HOME=root, XDG_CONFIG_HOME=root,
                no_proxy="localhost,127.0.0.1", http_proxy="http://127.0.0.1:1", https_proxy="http://127.0.0.1:1")
     driver = subprocess.Popen(["WebKitWebDriver", "-p", str(port)], env=env, start_new_session=True)
     def post(path, data):
@@ -74,6 +74,13 @@ def session(root, phase):
         wait("document.querySelectorAll('.row input').length===6 && document.body.innerText.includes('Jörg Müller')")
         wait("document.body.innerText.includes('Test Muster') && document.body.innerText.includes('8:00 Std.')")
         assert js("return Array.from(document.querySelectorAll('.row input'),e=>e.value)")==["07:00","16:00","60","","",""]
+        if phase==3:
+            click("Korrekturen")
+            wait("document.body.innerText.includes('Keine Korrekturen')")
+            click("Schließen")
+            click("Standardzeit")
+            wait("document.querySelector('dialog input')?.value==='08:00'")
+            click("Schließen")
         if phase==2:
             click("Auswertungen")
             wait("document.querySelector('.summary strong')?.innerText==='8:00 Std.'")
@@ -85,9 +92,51 @@ def session(root, phase):
             choose(1,"2")
             wait("document.querySelector('.summary strong')?.innerText==='7:30 Std.'")
             wait(f"document.querySelector('tbody')?.innerText.includes('05.01.{year}')")
+            choice = Path(root,"choice")
+            choice.write_text("")
+            click("CSV exportieren")
+            wait("document.body.innerText.includes('Export abgebrochen')")
+            assert not list(folder.iterdir())
             for label,ext in [("CSV","csv"),("Excel","xlsx")]:
+                choice.write_text(str(folder/f"Eigener Name.{ext}"))
                 click(label+" exportieren")
-                wait(f"document.body.innerText.includes('Stundenbuch_{monday}_{sunday}.{ext}')")
+                wait(f"document.body.innerText.includes('Eigener Name.{ext}')")
+            click("Stundenerfassung")
+            wait("document.querySelector('.row input')")
+            click("›")
+            wait("document.querySelector('.row input')?.value===''")
+            click("Vortag übernehmen")
+            wait("document.querySelector('.row input')?.value==='07:00'")
+            click("Standardzeit")
+            wait("document.querySelector('dialog input')")
+            fill("dialog input",["08:00","16:00","30"])
+            click("Vorlage speichern und anwenden")
+            wait("document.querySelectorAll('.row input')[3]?.value==='08:00'")
+            assert js("return document.querySelector('.row input').value")=="07:00"
+            click("Heute")
+            click("Verwerfen")
+            wait("document.querySelectorAll('.row input')[3]?.value===''")
+            choice.write_text(str(folder/"Test.stundenbuch"))
+            click("Sicherung")
+            click("Sicherung erstellen")
+            wait("document.body.innerText.includes('Sicherung gespeichert')")
+            click("Schließen")
+            fill(".row input",["07:00","15:00","60","","",""])
+            click("Alle Stunden speichern")
+            wait("document.body.innerText.includes('Alle Stunden gespeichert')")
+            click("Korrekturen")
+            wait("document.body.innerText.includes('Vorher 07:00–16:00') && document.body.innerText.includes('Danach 07:00–15:00')")
+            click("Schließen")
+            click("Sicherung")
+            click("Sicherung öffnen")
+            wait("document.body.innerText.includes('Daten ersetzen')")
+            click("Abbrechen")
+            click("Sicherung öffnen")
+            click("Daten ersetzen")
+            wait("document.body.innerText.includes('Wiederherstellung abgeschlossen')")
+            click("Schließen")
+            wait("document.body.innerText.includes('8:00 Std.')")
+            assert len(list(Path(root,"de.stundenbuch.desktop","Sicherungen").glob("*.stundenbuch")))==1
         print("Native phase",phase,"PASS")
         with urlopen(Request(f"http://127.0.0.1:{port}/session/{sid}",method="DELETE"),timeout=10): pass
     finally:
@@ -107,7 +156,11 @@ def session(root, phase):
 
 with tempfile.TemporaryDirectory() as root:
     Path(root,"user-dirs.dirs").write_text(f'XDG_DOWNLOAD_DIR="{root}/Downloads"\n')
-    for phase in (1,2):
+    folder=Path(root,"Auswahl")
+    folder.mkdir()
+    flags=subprocess.check_output(["pkg-config","--cflags","--libs","gtk+-3.0"],text=True).split()
+    subprocess.run(["cc","-shared","-fPIC","tests/dialogs.c","-o",root+"/chooser.so",*flags],check=True)
+    for phase in (1,2,3):
         session(root,phase)
         path=Path(root)/"de.stundenbuch.desktop/stundenbuch.sqlite3"
         assert path.exists()
@@ -121,7 +174,6 @@ with tempfile.TemporaryDirectory() as root:
         else:
             assert db.execute("SELECT count(*) FROM time_entries").fetchone()==(4,)
         db.close()
-    folder=Path(root,"Downloads","Stundenbuch")
     with next(folder.glob("*.csv")).open(encoding="utf-8-sig",newline="") as file:
         header,row=csv.reader(file,delimiter=";")
     assert row==[sunday,"2","Jörg Müller","Nein","07:00","16:00","90","450","7:30"]

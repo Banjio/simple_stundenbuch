@@ -93,3 +93,74 @@ async fn lifecycle() {
         1
     );
 }
+
+#[tokio::test]
+async fn upgrade_history_and_restore() {
+    use crate::backup;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("book");
+    let old = SqlitePool::connect_with(
+        SqliteConnectOptions::new()
+            .filename(&path)
+            .create_if_missing(true),
+    )
+    .await
+    .unwrap();
+    let migrations = dir.path().join("old");
+    std::fs::create_dir(&migrations).unwrap();
+    std::fs::write(
+        migrations.join("0001_book.sql"),
+        include_str!("../../migrations/0001_book.sql"),
+    )
+    .unwrap();
+    sqlx::migrate::Migrator::new(migrations)
+        .await
+        .unwrap()
+        .run(&old)
+        .await
+        .unwrap();
+    put(&old, person("Alt")).await.unwrap();
+    let d = "2024-02-29";
+    save(&old, d, vec![shift("1", None)]).await.unwrap();
+    old.close().await;
+    let db = open(&path).await.unwrap();
+    let change = || Change {
+        end: "15:00".into(),
+        ..shift("1", Some(1))
+    };
+    assert!(save(&db, d, vec![change(), shift("99", Some(1))])
+        .await
+        .is_err());
+    assert!(history(&db, d).await.unwrap().is_empty());
+    save(&db, d, vec![change()]).await.unwrap();
+    let hours = |p| Hours {
+        start: "08:00".into(),
+        end: "16:00".into(),
+        break_minutes: p,
+    };
+    set_standard(&db, hours(30)).await.unwrap();
+    assert!(set_standard(&db, hours(481)).await.is_err());
+    let file = dir.path().join("copy");
+    let safety = dir.path().join("before");
+    backup::save(&db, &file).await.unwrap();
+    assert!(backup::save(&db, &file).await.is_err());
+    put(&db, person("Neu")).await.unwrap();
+    let bad = dir.path().join("bad");
+    std::fs::write(&bad, b"invalid").unwrap();
+    assert!(backup::restore(&db, &bad, &safety).await.is_err());
+    assert!(backup::restore(&db, &file, &file).await.is_err());
+    assert_eq!(list(&db).await.unwrap().len(), 2);
+    backup::restore(&db, &file, &safety).await.unwrap();
+    db.close().await;
+    let db = open(&path).await.unwrap();
+    assert_eq!(list(&db).await.unwrap().len(), 1);
+    assert_eq!(standard(&db).await.unwrap().unwrap().break_minutes, 30);
+    let log = history(&db, d).await.unwrap();
+    assert_eq!(log.len(), 1);
+    assert_eq!(log[0].before.end, "16:00");
+    assert_eq!(log[0].after.end, "15:00");
+    backup::restore(&db, &safety, &dir.path().join("again"))
+        .await
+        .unwrap();
+    assert_eq!(list(&db).await.unwrap().len(), 2);
+}

@@ -29,7 +29,23 @@ try {
     const people = [],
       days = {};
     window.__TAURI_INTERNALS__ = {
-      invoke: async (cmd, { input, date, changes, filter, format }) => {
+      invoke: async (
+        cmd,
+        { input, date, changes, filter, format, hours } = {},
+      ) => {
+        if (cmd === "load_standard") return null;
+        if (cmd === "save_standard") return hours;
+        if (cmd === "load_history")
+          return [
+            {
+              person: "Test Muster · 1",
+              at: "2026-03-01T10:00:00Z",
+              before: { start: "07:00", end: "16:00", breakMinutes: 60 },
+              after: { start: "07:00", end: "15:00", breakMinutes: 60 },
+            },
+          ];
+        if (cmd === "choose_backup") return "/Test/Archiv.stundenbuch";
+        if (cmd === "finish_restore") return null;
         if (cmd === "load_report") {
           if (window.failReport) {
             window.failReport = false;
@@ -269,6 +285,31 @@ try {
   await page.getByText(/Keine gespeicherten Arbeitszeiten/).waitFor();
   await click("Stundenerfassung");
   await page.getByText("17:00 Std.").waitFor();
+  await click("Korrekturen");
+  await page.getByText(/Vorher 07:00/).waitFor();
+  await shot("korrekturen", 360);
+  await page.keyboard.press("Escape");
+  await click("Sicherung");
+  await click("Sicherung öffnen");
+  await shot("wiederherstellen", 768);
+  await page.keyboard.press("Escape");
+  await click("Schließen");
+  await click("Folgetag");
+  await page.getByText("0:00 Std.").waitFor();
+  await inputs.first().fill("06:30");
+  await click("Vortag übernehmen");
+  await page.getByText(/übernommen/).waitFor();
+  assert.equal(await inputs.first().inputValue(), "06:30");
+  assert.equal(await inputs.nth(3).inputValue(), "09:00");
+  await click("Standardzeit");
+  await click("Vorlage speichern und anwenden");
+  await page.locator("dialog [role=alert]").waitFor();
+  await shot("standardzeit", 360);
+  for (const [i, v] of ["07:30", "16:00", "30"].entries())
+    await page.locator("dialog input").nth(i).fill(v);
+  await click("Vorlage speichern und anwenden");
+  assert.equal(await inputs.nth(6).inputValue(), "07:30");
+  assert.equal(await inputs.first().inputValue(), "06:30");
   assert.deepEqual(errors, []);
   console.log("UI PASS");
 } finally {

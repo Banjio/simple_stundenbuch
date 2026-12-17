@@ -1,0 +1,1 @@
+Der Desktop zeigt GTK3 unter Linux und rfd unter Windows mit Elternfenster. Nur Rust erhält den gewählten Pfad. Format und Zeitraum bestimmen den Vorschlag. Fehlende Endung ergänzen, falsche ablehnen. Nach Bestätigung Daten erneut prüfen und temporär im Zielordner schreiben, ohne vorhandene Dateien zu ersetzen. Abbruch ergibt null. Rückbau über vorherigen Build möglich.

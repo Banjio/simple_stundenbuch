@@ -375,3 +375,69 @@ dialog input {
     font-size: 21px;
   }
 }
+.tools,
+.backup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.tools button {
+  color: #00695c;
+  font-size: 14px;
+}
+.tools button:last-child,
+nav .security {
+  margin-left: auto;
+}
+.backup-actions {
+  flex-direction: column;
+}
+.danger {
+  background: #a12716;
+  color: white;
+}
+article {
+  border-top: 1px solid #d5e0df;
+  padding-top: 12px;
+}
+@media (max-width: 950px) {
+  nav strong {
+    margin-right: 0;
+  }
+  nav {
+    gap: 4px;
+  }
+  nav button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 760px) {
+  nav strong {
+    width: auto;
+    order: -2;
+  }
+  nav .security {
+    order: -1;
+    flex: none;
+    height: 44px;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+  nav strong {
+    grid-column: span 2;
+  }
+  nav button {
+    padding-inline: 0;
+  }
+  .tools {
+    gap: 5px;
+  }
+  .tools button {
+    padding: 6px;
+    font-size: 13px;
+    flex: auto;
+  }
+}
