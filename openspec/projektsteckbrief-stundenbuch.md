@@ -40,8 +40,8 @@ Die Anwendung ist ein komfortabler Ersatz für eine Excel-Stundenliste, kein Per
 | Schnittstelle | Typisierte Tauri-IPC-Commands, kein HTTP-Server erforderlich |
 | Architektur | Schlanker modularer Monolith |
 | Build-Werkzeuge | Cargo und ein einheitlicher JavaScript-Paketmanager |
-| Zielplattform | Windows zuerst; Android und iOS später |
-| Ausgabeformat | Windows-EXE bzw. optional Installer; später APK/AAB und IPA |
+| Zielplattform | Linux, Windows x64 und Android in M3. iOS ist zurückgestellt |
+| Ausgabeformat | Linux-Binary, Windows-EXE und Installer, Android-APK |
 | Betrieb | Vollständig offline; keine Cloud, Telemetrie, externe Laufzeit-API oder separat installierter Datenbankdienst |
 
 Der Stack ist die festgelegte Präferenz. Versionskompatibilität und Toolchains sind vor der Umsetzung zu überprüfen. Ein Frameworkwechsel darf nicht stillschweigend erfolgen; begründete technische Anpassungen werden in OpenSpec dokumentiert. OpenSpec ist ausschließlich ein Entwicklungswerkzeug und keine Laufzeitabhängigkeit der Anwendung.
@@ -149,7 +149,7 @@ Diese Annahmen dürfen bei einem nachweisbaren Widerspruch zum Projektziel nicht
 | --- | --- | --- |
 | M1 – Funktionaler Prototyp (abgeschlossen) | Mitarbeiterverwaltung, tägliche Erfassung, Berechnung, Speicherung, Korrekturen, responsive UI | F01–F07 sowie Q01–Q06 erfüllt; realer SQLite-Persistenztest und gerenderte UI-Validierung; OpenSpec-Änderungen verifiziert und archiviert |
 | M2 – Auswertungen (abgeschlossen) | Tages-, Wochen-, Monats-, Jahresübersicht und frei wählbare Zeiträume; Filter nach einem oder allen Mitarbeitern; CSV-/Excel-Export | Korrekte Aggregation aus realen Einträgen, inklusive Zeitgrenzen und archivierter Mitarbeiter; Export entspricht ausgewähltem Zeitraum |
-| M3 – Komfort, Stabilität und Packaging | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Windows-EXE/Installer, Android- und iOS-Unterstützung nach Verfügbarkeit | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
+| M3 – Komfort, Stabilität und Packaging | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Linux, Windows-EXE/Installer und Android-APK | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
 | M4 – Optionale Sprachfunktionen | Lokale Spracheingabe (Speech-to-Text), optionale Sprachausgabe (Text-to-Speech) | Erkannten Text in Arbeitszeitvorschläge umwandeln, Vorschau und explizite Bestätigung vor Speicherung; Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen |
 
 M3 ist beauftragt. M4 bleibt zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
@@ -213,7 +213,7 @@ openspec/
 
 Nutze zusätzlich den Testprozess und die Coding-Konventionen aus `build-local-app`. Vorhandene kompatible Toolchains und Testwerkzeuge sind zu bevorzugen.
 
-**Mindestnachweise in M1:** Rust- und Frontend-Checks, Datenbanktests mit realem SQLite, tatsächliche gerenderte UI-Prüfung sowie ein nachvollziehbarer Nachweis des nativen IPC-/Persistenz-Workflows auf einer geeigneten verfügbaren Plattform. Ein Mock-Backend im Browser ersetzt keine native Integration. Windows-Release-Paket und mobile native Artefakte sind erst in M3 verbindlich; fehlende Windows-/Mobile-SDKs sind allein kein M1-Blocker.
+**Mindestnachweise in M1:** Rust- und Frontend-Checks, Datenbanktests mit realem SQLite, tatsächliche gerenderte UI-Prüfung sowie ein nachvollziehbarer Nachweis des nativen IPC-/Persistenz-Workflows auf einer geeigneten verfügbaren Plattform. Ein Mock-Backend im Browser ersetzt keine native Integration. Windows-Release-Paket und Android-APK sind erst in M3 verbindlich; fehlende Windows-/Mobile-SDKs sind allein kein M1-Blocker.
 
 Testberichte unterscheiden PASS, FAIL, NOT RUN und begründet N/A. Kritische Fehler müssen behoben und betroffene Tests erneut ausgeführt werden. Keine Fertigmeldung bei nicht erfülltem verpflichtendem Quality Gate.
 
@@ -250,7 +250,7 @@ Normale Implementierungsprobleme, Bibliothekswahl, UI-Details oder fehlende Vora
 - Live-Tracking, GPS, Geräteüberwachung
 - Server, Cloud, Mehrplatzbetrieb, Synchronisation
 - Wochen-/Monats-/Jahresstatistiken sowie Export (M2)
-- Backups, formeller Änderungsverlauf, Komfortfunktionen, Release-Paket und mobile Builds (M3)
+- Backups, formeller Änderungsverlauf, Komfortfunktionen, Release-Paket und Android-Build (M3)
 - Speech-to-Text und Text-to-Speech (M4)
 - Lohnabrechnung, Urlaubsverwaltung, Personalmanagement oder Arbeitsrechts-Compliance-Zertifizierung
 

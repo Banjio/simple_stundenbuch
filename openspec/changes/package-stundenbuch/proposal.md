@@ -1,7 +1,7 @@
 ## Why
 M3 verlangt nutzbare Pakete und echte Zieltests.
 ## What Changes
-- Windows-Release und Installer vorbereiten, mobile Ziele nach Verfügbarkeit prüfen und bauen.
+- Windows-Release und Installer vorbereiten, Linux prüfen und Android-SDK und lokale Testumgebungen für Android und Windows einrichten. iOS entfällt in M3.
 ## Capabilities
 ### New Capabilities
 - platform-packages
