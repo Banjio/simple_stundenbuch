@@ -13,7 +13,7 @@
     "ui": "node tests/ui.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "~2.11.0",
     "svelte": "^5"
   },
   "devDependencies": {

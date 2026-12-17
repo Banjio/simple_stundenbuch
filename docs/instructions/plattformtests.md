@@ -65,6 +65,24 @@ adb devices -l
 adb shell getprop sys.boot_completed
 ```
 
-Der Emulator sollte als `device` erscheinen und die zweite Abfrage `1` liefern. Alternativ ein Android-Gerät mit aktiviertem USB-Debugging anschließen und den eigenen Rechner am Gerät bestätigen. Die APK und die nativen App-Tests stehen noch aus.
+Der Emulator sollte als `device` erscheinen und die zweite Abfrage `1` liefern. Alternativ ein Android-Gerät mit aktiviertem USB-Debugging anschließen und den eigenen Rechner am Gerät bestätigen.
 
 Die Umgebung verwendet JDK 21, API 36, NDK 27.3.13750724 und ein virtuelles Pixel 6 mit AOSP x86_64. Für neue Terminals setzt `source scripts/android-env.sh` die passenden Pfade. Das Skript wirkt nur im jeweiligen Terminal.
+
+### Android-App bauen und prüfen
+
+Für das eingerichtete virtuelle Pixel 6 im Projektordner ausführen. Die Tauri-CLI ist über npm installiert. Beim ersten Build werden Gradle und Abhängigkeiten heruntergeladen.
+
+```bash
+source scripts/android-env.sh
+node_modules/.bin/tauri android build --ci --debug --apk --target x86_64
+adb devices -l
+adb -e install -r src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk
+adb -e shell am start -n de.stundenbuch.desktop/.MainActivity
+```
+
+Die Befehle mit `-e` setzen genau einen laufenden Emulator voraus. Die Debug-APK enthält x86_64-Code. Für ein ARM64-Gerät wäre ein eigener Build mit `--target aarch64` und ein eigener Gerätetest erforderlich.
+
+Im leeren Testprofil Flugmodus aktivieren, eine Person anlegen, 07:00–16:00 mit 60 Minuten Pause speichern, die App beenden und neu starten. 8:00 prüfen. Über **Sicherung** in Downloads sichern, Ende auf 15:00 korrigieren, Datei wieder öffnen und nach Bestätigung zurückspielen. **Letzte Sicherheitskopie öffnen** macht den vorherigen Stand über die App zugänglich. Die SQLite-Datei und die automatische Kopie liegen im privaten App-Datenverzeichnis. Eine Deinstallation kann diese Daten entfernen. Eigene Sicherungen vorab in einen separaten Ordner exportieren.
+
+Unter **Auswertungen** CSV und Excel ausprobieren. Einen Dateidialog direkt wieder schließen und prüfen, ob der nächste Export funktioniert. Die Dateiauswahl öffnet den Android-Systemdialog.

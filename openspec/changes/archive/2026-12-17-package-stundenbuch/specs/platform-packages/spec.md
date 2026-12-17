@@ -10,3 +10,11 @@ Die App SHALL auf Android als eigenständige lokale Installation laufen.
 #### Scenario: Mobilgerät
 - **WHEN** das Zielpaket auf dem Gerät gestartet und offline eine Zeit gespeichert wird
 - **THEN** ist sie nach Neustart sichtbar und die Geräteablage ist über den Systemdialog bedienbar
+
+#### Scenario: Rückkehr aus dem Dateidialog
+- **WHEN** der Nutzer den Android-Systemdialog abbricht
+- **THEN** bleibt die Bedienung frei und der Export kann ohne Neustart wiederholt werden
+
+#### Scenario: Vorheriger Stand
+- **WHEN** eine Wiederherstellung auf Android eine private Sicherheitskopie hinterlassen hat
+- **THEN** lässt sich der letzte vorherige Stand nach Bestätigung aus der App heraus öffnen

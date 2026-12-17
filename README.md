@@ -75,6 +75,10 @@ npm run package:windows
 
 Der Build erzeugt `src-tauri/target/x86_64-pc-windows-msvc/release/stundenbuch.exe` und das Setup unter `release/bundle/nsis/`. Das Setup installiert für den aktuellen Benutzer und lädt keine WebView nach. Auf dem Zielrechner muss WebView2 bereits installiert sein. Die Daten liegen unter `%APPDATA%\de.stundenbuch.desktop`. Vor dem Wechsel von einer älteren Version bei geschlossener App den Datenordner sichern.
 
-Für die Abnahme ein leeres Windows-Testprofil verwenden. Offline installieren, eine Testperson und einen Arbeitstag anlegen, die App beenden und wieder öffnen. Zeiten korrigieren, Protokoll prüfen, beide Exportdialoge mit Abbruch und eigenem Ziel testen. Sicherung erstellen, Daten ändern und Sicherung zurückspielen. Anschließend erneut starten und Daten vergleichen. Die native Abnahme steht aus.
+Für die Abnahme ein leeres Windows-Testprofil verwenden. Offline installieren, eine Testperson und einen Arbeitstag anlegen, die App beenden und wieder öffnen. Zeiten korrigieren, Protokoll prüfen, beide Exportdialoge mit Abbruch und eigenem Ziel testen. Sicherung erstellen, Daten ändern und Sicherung zurückspielen. Anschließend erneut starten und Daten vergleichen. Der GNU-Cross-Build wurde in einer Windows-11-VM getestet.
 
 [Lokale Testumgebungen für Linux, Windows und Android](docs/instructions/plattformtests.md)
+
+## Android
+
+Die [Android-Anleitung](docs/instructions/plattformtests.md#android-app-bauen-und-prüfen) beschreibt den x86_64-Testbuild und die Installation auf dem Emulator. Auf Android öffnet **Sicherung → Letzte Sicherheitskopie öffnen** den vor der letzten Wiederherstellung gesicherten Stand zur Bestätigung.

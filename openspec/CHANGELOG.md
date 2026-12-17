@@ -21,3 +21,7 @@ F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einsc
 ## 2026-12-17 – M3 Desktopfunktionen
 
 [F11 Sicherung](specs/local-persistence/spec.md), [F12–F13 Verlauf und Vorlagen](specs/daily-time-capture/spec.md) · [Archiv und Prüfung](changes/archive/2026-12-17-protect-and-reuse-hours/verification.md) · Linux erfolgreich. Paketierung und Zieltests stehen aus.
+
+## 2026-12-17 – M3 Plattformtests
+
+[F14 und F15](specs/platform-packages/spec.md) · [Archiv](changes/archive/2026-12-17-package-stundenbuch/) · [Nachweise](changes/archive/2026-12-17-package-stundenbuch/verification.md). Windows-11-Installer in KVM und Android-16-Debug-APK im x86_64-Emulator offline geprüft. Linux-Regression und Q01–06 bestanden.

@@ -2,9 +2,9 @@
 
 **Version:** 1.0  
 **Stand:** 17. Dezember 2026<br>
-**Aktueller Meilenstein:** M3 – Komfort, Stabilität und Packaging (in Arbeit)<br>
+**Aktueller Meilenstein:** M3 – Komfort, Stabilität und Packaging (abgeschlossen)<br>
 **Entwicklungsskill:** `build-local-app`  
-**Status:** M1, M2 und M3-Funktionen F11–F13 auf Linux verifiziert und archiviert (siehe [Changelog](CHANGELOG.md))
+**Status:** M1–M3 archiviert. M3 auf Linux, Windows 11 in KVM und Android 16 im x86_64-Emulator geprüft (siehe [Changelog](CHANGELOG.md))
 
 ## 1. Projektziel
 
@@ -149,10 +149,28 @@ Diese Annahmen dürfen bei einem nachweisbaren Widerspruch zum Projektziel nicht
 | --- | --- | --- |
 | M1 – Funktionaler Prototyp (abgeschlossen) | Mitarbeiterverwaltung, tägliche Erfassung, Berechnung, Speicherung, Korrekturen, responsive UI | F01–F07 sowie Q01–Q06 erfüllt; realer SQLite-Persistenztest und gerenderte UI-Validierung; OpenSpec-Änderungen verifiziert und archiviert |
 | M2 – Auswertungen (abgeschlossen) | Tages-, Wochen-, Monats-, Jahresübersicht und frei wählbare Zeiträume; Filter nach einem oder allen Mitarbeitern; CSV-/Excel-Export | Korrekte Aggregation aus realen Einträgen, inklusive Zeitgrenzen und archivierter Mitarbeiter; Export entspricht ausgewähltem Zeitraum |
-| M3 – Komfort, Stabilität und Packaging | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Linux, Windows-EXE/Installer und Android-APK | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
-| M4 – Optionale Sprachfunktionen | Lokale Spracheingabe (Speech-to-Text), optionale Sprachausgabe (Text-to-Speech) | Erkannten Text in Arbeitszeitvorschläge umwandeln, Vorschau und explizite Bestätigung vor Speicherung; Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen |
+| M3 – Komfort, Stabilität und Packaging (abgeschlossen) | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Linux, Windows-EXE/Installer und Android-APK | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
+| M4 – CSV-Import und optionale Sprachfunktionen | Verbindlich F16 – Arbeitszeiten aus einer CSV-Datei importieren, Vorlage in der App herunterladen und Konflikte prüfen. Optional lokale Spracheingabe und Sprachausgabe. | F16 erfüllt einschließlich Überschreiben, Ignorieren und vollständigem Abbruch. Bei Sprachfunktionen erkannte Zeiten vor dem Speichern bestätigen lassen sowie Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen. |
 
-M3 ist beauftragt. M4 bleibt zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
+M3 ist für die genannten Testumgebungen abgeschlossen. F16 ist für M4 verbindlich eingeplant. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
+
+### M4 – F16 Arbeitszeiten aus CSV importieren (verbindlich, noch nicht umgesetzt)
+
+Der Nutzer kann über **„CSV-Vorlage herunterladen“** eine Vorlage lokal speichern, in einem Tabellenprogramm ausfüllen und als CSV-Datei über **„CSV importieren“** auswählen. Die Vorlage enthält Spalten für Mitarbeiter-ID, Arbeitsdatum, Beginn, Ende und Pause in Minuten. Die App erklärt die erwarteten Formate und berechnet die Nettozeit nach denselben Regeln wie bei der manuellen Eingabe.
+
+Vor dem ersten Schreibzugriff prüft die App die gesamte Datei. Sie ordnet jede Zeile über Mitarbeiter-ID und Arbeitsdatum zu. Neue gültige Einträge können übernommen werden. Identische Einträge bleiben unverändert. Weichen Beginn, Ende oder Pause von einem bestehenden Eintrag ab, zeigt die App alle betroffenen Zeilen mit CSV-Zeilennummer, Mitarbeiter, Datum sowie den gespeicherten und den eingelesenen Werten nebeneinander an.
+
+**„Wie möchtest du mit den angezeigten Konflikten umgehen?“** Die Entscheidung gilt für alle angezeigten Konfliktzeilen.
+
+| Auswahl | Wirkung auf die Datenbank |
+| --- | --- |
+| **Überschreiben** | Die angezeigten bestehenden Buchungen mit den CSV-Werten aktualisieren und die Änderungen im Korrekturverlauf festhalten. Neue gültige Buchungen hinzufügen. |
+| **Ignorieren** | Nur die widersprüchlichen CSV-Zeilen überspringen. Die bestehenden Buchungen beibehalten und neue gültige Buchungen hinzufügen. |
+| **Abbrechen** | Den gesamten Import verwerfen. Auch neue, konfliktfreie Buchungen werden nicht gespeichert. |
+
+Die App übernimmt den bestätigten Import in einer einzigen Transaktion. Bei einem Fehler bleibt die Datenbank unverändert. Haben sich betroffene Buchungen seit der Vorschau geändert, muss die App sie vor dem Speichern erneut prüfen und neue Konflikte zur Entscheidung vorlegen.
+
+**Abnahmebeispiel** – Eine CSV enthält eine neue Buchung, eine identische Buchung und eine Buchung mit abweichender Endzeit. Die Konfliktansicht zeigt nur die dritte Zeile. Bei „Überschreiben“ entsteht eine neue Buchung und eine Korrektur, bei „Ignorieren“ nur die neue Buchung und bei „Abbrechen“ keinerlei Änderung.
 
 ### Ergänzung zu M2
 
@@ -251,7 +269,7 @@ Normale Implementierungsprobleme, Bibliothekswahl, UI-Details oder fehlende Vora
 - Server, Cloud, Mehrplatzbetrieb, Synchronisation
 - Wochen-/Monats-/Jahresstatistiken sowie Export (M2)
 - Backups, formeller Änderungsverlauf, Komfortfunktionen, Release-Paket und Android-Build (M3)
-- Speech-to-Text und Text-to-Speech (M4)
+- CSV-Import und optionale Sprachfunktionen (M4)
 - Lohnabrechnung, Urlaubsverwaltung, Personalmanagement oder Arbeitsrechts-Compliance-Zertifizierung
 
 ## 11. Ursprünglicher Implementierungsauftrag für M1

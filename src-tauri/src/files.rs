@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use tauri::WebviewWindow;
 
 #[cfg(target_os = "linux")]
-pub async fn choose(
+async fn desktop_choose(
     window: WebviewWindow,
     name: Option<String>,
     ext: &'static str,
@@ -58,8 +58,8 @@ pub async fn choose(
     receive.await.map_err(|_| Error::Storage)?
 }
 
-#[cfg(not(target_os = "linux"))]
-pub async fn choose(
+#[cfg(any(windows, target_os = "macos"))]
+async fn desktop_choose(
     window: WebviewWindow,
     name: Option<String>,
     ext: &'static str,
@@ -77,22 +77,116 @@ pub async fn choose(
     .map_err(|_| Error::Storage)
 }
 
+pub struct Document {
+    pub path: PathBuf,
+    pub label: String,
+    #[cfg(target_os = "android")]
+    _cache: Option<tempfile::TempDir>,
+}
+impl Document {
+    pub async fn publish(self, _window: &WebviewWindow) -> Result<Option<String>> {
+        #[cfg(target_os = "android")]
+        return android::transfer(_window, &self.path, Some(&self.label)).await;
+        #[cfg(desktop)]
+        Ok(Some(self.label))
+    }
+}
+pub async fn open(window: WebviewWindow) -> Result<Option<Document>> {
+    #[cfg(desktop)]
+    {
+        Ok(desktop_choose(window, None, "stundenbuch")
+            .await?
+            .map(|path| Document {
+                label: path.to_string_lossy().into_owned(),
+                path,
+            }))
+    }
+    #[cfg(target_os = "android")]
+    {
+        let mut doc = android::staged(&window, "Import.stundenbuch".into())?;
+        let Some(label) = android::transfer(&window, &doc.path, None).await? else {
+            return Ok(None);
+        };
+        doc.label = label;
+        Ok(Some(doc))
+    }
+}
 pub async fn destination(
-    window: WebviewWindow,
+    window: &WebviewWindow,
     stem: String,
     ext: &'static str,
-) -> Result<Option<PathBuf>> {
-    let Some(mut path) = choose(window, Some(format!("{stem}.{ext}")), ext).await? else {
-        return Ok(None);
-    };
-    if path.extension().is_none() {
-        path.set_extension(ext);
-    }
-    if !path
-        .extension()
-        .is_some_and(|s| s.eq_ignore_ascii_case(ext))
+) -> Result<Option<Document>> {
+    let name = format!("{stem}.{ext}");
+    #[cfg(target_os = "android")]
+    return android::staged(window, name).map(Some);
+    #[cfg(desktop)]
     {
-        return Err(Error::Invalid);
+        let Some(mut path) = desktop_choose(window.clone(), Some(name), ext).await? else {
+            return Ok(None);
+        };
+        if path.extension().is_none() {
+            path.set_extension(ext);
+        }
+        if !path
+            .extension()
+            .is_some_and(|s| s.eq_ignore_ascii_case(ext))
+        {
+            return Err(Error::Invalid);
+        }
+        Ok(Some(Document {
+            label: path.to_string_lossy().into_owned(),
+            path,
+        }))
     }
-    Ok(Some(path))
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use super::*;
+    use tauri::Manager;
+    pub fn staged(window: &WebviewWindow, label: String) -> Result<Document> {
+        let dir = window.path().app_cache_dir().map_err(|_| Error::Storage)?;
+        std::fs::create_dir_all(&dir).map_err(|_| Error::Storage)?;
+        let cache = tempfile::tempdir_in(dir).map_err(|_| Error::Storage)?;
+        Ok(Document {
+            path: cache.path().join("transfer"),
+            label,
+            _cache: Some(cache),
+        })
+    }
+    pub async fn transfer(
+        window: &WebviewWindow,
+        path: &std::path::Path,
+        name: Option<&str>,
+    ) -> Result<Option<String>> {
+        let plugin = window.state::<tauri::plugin::PluginHandle<tauri::Wry>>();
+        plugin
+            .run_mobile_plugin_async("transfer", serde_json::json!({"path":path,"name":name}))
+            .await
+            .map_err(|_| Error::Storage)
+    }
+}
+
+pub fn previous(dir: &std::path::Path) -> Result<Option<Document>> {
+    if !dir.try_exists().map_err(|_| Error::Storage)? {
+        return Ok(None);
+    }
+    let mut latest = None;
+    for entry in std::fs::read_dir(dir).map_err(|_| Error::Storage)? {
+        let entry = entry.map_err(|_| Error::Storage)?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with("Vor_Wiederherstellung_")
+            && name.ends_with(".stundenbuch")
+            && entry.file_type().map_err(|_| Error::Storage)?.is_file()
+            && latest.as_ref().is_none_or(|d: &Document| name > d.label)
+        {
+            latest = Some(Document {
+                label: name,
+                path: entry.path(),
+                #[cfg(target_os = "android")]
+                _cache: None,
+            });
+        }
+    }
+    Ok(latest)
 }

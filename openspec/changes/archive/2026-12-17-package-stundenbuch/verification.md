@@ -1,6 +1,6 @@
 # M3 Plattformprüfung am 17.12.2026
 
-**BLOCKED – HUMAN ACTION REQUIRED** für F14/F15, Aufgaben 1.2–1.4. Keine Veröffentlichung. Entwicklungsrechner Linux x86_64.
+Ursprünglicher Status BLOCKED (inzwischen aufgehoben) für F14/F15, Aufgaben 1.2–1.4. Keine Veröffentlichung. Entwicklungsrechner Linux x86_64.
 
 ## Erfolgreich
 
@@ -11,7 +11,7 @@
 
 ## Aktualisierte Zielumgebungen am 17.12.2026
 
-M3 umfasst Linux, Windows und Android. iOS ist zurückgestellt. [Anleitung](../../../docs/instructions/plattformtests.md)
+M3 umfasst Linux, Windows und Android. iOS ist zurückgestellt. [Anleitung](../../../../docs/instructions/plattformtests.md)
 
 - Linux PASS. npm run check, npm test, cargo test --offline --locked (7) und python3 tests/native.py mit drei Starts und beiden Exporten.
 - 1.3 PASS. SDK unter ~/Android/Sdk, Command-line Tools 19, Plattform 36, Build-Tools 35 und 36, Emulator 37.3.10, NDK r27d und Temurin 21. Android-SDK-Lizenz ausdrücklich bestätigt. Vier Rust-Android-Ziele installiert. Zwei minimale Rust-Programme für ARM64 und x86_64 mit NDK erfolgreich gelinkt. Keine APK.
@@ -22,3 +22,14 @@ M3 umfasst Linux, Windows und Android. iOS ist zurückgestellt. [Anleitung](../.
 - 1.6 PASS für die Testumgebungen. Auf dem Host sind AMD-V, kvm_amd und /dev/kvm verfügbar. emulator -accel-check liefert 0. Das virtuelle Pixel 6 meldete sys.boot_completed=1 und API 36 über ADB. com.android.webview 133.0.6943.137 ist aktiviert. Emulator anschließend beendet.
 - QEMU meldete mit info kvm aktive Beschleunigung. Windows 11 vom geprüften ISO bis zur deutschen Sprachauswahl gestartet. Das Fenster wurde für die manuelle Einrichtung offengelassen.
 - 1.2 BLOCKED bis zur Windows-Einrichtung und Lizenzentscheidung im Gast. Danach Offlineprüfung gemäß README. Aufgaben 1.5 und 1.4 bleiben offen. Der Emulatorstart belegt keine APK- oder App-Funktion.
+
+## 17.12.2026 – F14 Windows 11 x64 PASS
+
+Die vorherige Sperre ist aufgehoben. Testgast unter KVM, Windows-Netzwerkadapter per QEMU während Installation und gesamtem Ablauf getrennt. Setup von der Transfer-CD mit identischer SHA-256 wie oben installiert. Leere Datenbank, Test Muster angelegt, 07:00–16:00 mit 60 Minuten Pause gespeichert und [8:00 geprüft](windows-gespeichert.png). App beendet und über die installierte EXE erneut geöffnet. Stand gesichert, Ende auf 15:00 geändert und [Verlauf](windows-korrektur.png) sowie Monatssumme 7:00 geprüft. CSV und Excel jeweils abgebrochen und mit eigenem Namen stundenbuchqa17 in Dokumente gespeichert. [Abbruch](windows-abbruch.png) und [Excel-Dialog](windows-excel.png). Beide Erfolgsmeldungen geprüft, kein Öffnen in Office. Sicherung nach expliziter Bestätigung eingespielt, Sicherheitskopie gemeldet. [Zweiter App-Neustart](windows-neustart.png) mit 8:00 und ursprünglichen Werten. Gastnetzwerk anschließend wieder aktiviert. Testdaten bleiben im Testgast.
+
+## 17.12.2026 – F15 Android und Abschluss PASS
+
+- Aufgabe 1.5. Tauri-API auf die Rust-Minorversion 2.11 abgestimmt. Generiertes Projekt mit SDK 36 statt der lokal nicht angebotenen Plattform 37. Gradle 9.9.2 meldet veraltete Plugin-APIs, Build erfolgreich. [Build und Prüfschritte](../../../../docs/instructions/plattformtests.md#android-app-bauen-und-prüfen). SHA-256 der x86_64-Debug-APK 959381fcdeac4b469eaa324e68a08576b0c21e168ff9573a62f8e4968e7b3e12.
+- Android 16, Pixel 6 im KVM-Emulator. APK mit ADB installiert, keine Internetberechtigung laut aapt. Im Flugmodus Test Muster angelegt, [480 Minuten gespeichert](android-gespeichert.png), Prozess beendet und neu geöffnet. Manuelle Sicherung im Systemdialog, Ende auf 15:00 korrigiert, Sicherung wieder eingelesen, [8:00](android-auswertung.png). CSV im Downloadordner mit 480 Minuten gelesen.
+- Nach einem schnellen Abbruch blieb die App einmal im Wartezustand. Rückgabe bis zur Wiederaufnahme verschoben. Aktualisierte APK über vorhandene Testdaten installiert. [Private Sicherheitskopie](android-restore.png) auf 7:00 zurückgespielt. Drei schnelle [Abbrüche](android-abbruch.png), keine zusätzlichen Dateien, Excel danach erfolgreich. ZIP-Integrität und Zelle H2 mit 420 Minuten geprüft. Manuelle Sicherung erneut geöffnet und [8:00 nach Prozessneustart](android-neustart.png) bestätigt.
+- Aufgabe 1.4. npm run check, lint, format, npm test, npm run build, cargo fmt -- --check, cargo clippy --offline --locked --all-targets --quiet -- -D warnings, cargo test --offline --locked (7), cargo build --offline --locked, npm run ui und python3 tests/native.py mit drei Starts PASS. npm audit ohne Befund. Prüfung der OpenSpec-Szenarien F14/F15 und Q01–06 gegen die Nachweise. Grenzen der Abnahme sind der Windows-Installer vor dem Android-Umbau und die Android-Debug-APK im x86_64-Emulator. Kein ARM-Smartphone, kein Store-Release.

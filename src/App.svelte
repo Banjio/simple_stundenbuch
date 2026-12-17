@@ -303,7 +303,10 @@
       busy = false;
     }
   }
-  async function backup(action: "save" | "choose" | "cancel" | "restore") {
+  const android = /Android/i.test(navigator.userAgent);
+  async function backup(
+    action: "save" | "previous" | "choose" | "cancel" | "restore",
+  ) {
     if (busy) return;
     busy = true;
     problem = "";
@@ -314,15 +317,18 @@
         notice = path
           ? "Sicherung gespeichert unter " + path
           : "Sicherung abgebrochen.";
-      } else if (action === "choose") {
-        selected = (await api.choose()) ?? "";
+      } else if (action === "choose" || action === "previous") {
+        selected = (await api.choose(action === "previous")) ?? "";
+        if (action === "previous" && !selected)
+          notice = "Noch keine automatische Sicherheitskopie vorhanden.";
       } else {
         selected = "";
         const path = await api.finish(action === "restore");
         if (path) {
           await load(false);
-          notice =
-            "Wiederherstellung abgeschlossen. Vorheriger Stand unter " + path;
+          notice = android
+            ? "Wiederherstellung abgeschlossen. Du kannst den vorherigen Stand über die letzte Sicherheitskopie öffnen."
+            : "Wiederherstellung abgeschlossen. Vorheriger Stand unter " + path;
         }
       }
     } catch {
@@ -578,6 +584,11 @@
           <button disabled={busy} onclick={() => backup("choose")}
             >Sicherung öffnen</button
           >
+          {#if android}<button
+              disabled={busy}
+              onclick={() => backup("previous")}
+              >Letzte Sicherheitskopie öffnen</button
+            >{/if}
         </div>
       {/if}
       <p role="status">{busy ? "Bitte warten …" : notice}</p>

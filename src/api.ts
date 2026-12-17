@@ -44,7 +44,8 @@ export const api = {
   setStandard: (hours: Hours) => invoke<Hours>("save_standard", { hours }),
   history: (date: string) => invoke<Correction[]>("load_history", { date }),
   backup: () => invoke<string | null>("save_backup"),
-  choose: () => invoke<string | null>("choose_backup"),
+  choose: (previous: boolean) =>
+    invoke<string | null>("choose_backup", { previous }),
   finish: (confirm: boolean) =>
     invoke<string | null>("finish_restore", { confirm }),
   report: (filter: Filter) => invoke<Report>("load_report", { filter }),
