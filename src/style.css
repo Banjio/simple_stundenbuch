@@ -441,3 +441,6 @@ article {
     flex: auto;
   }
 }
+dialog.csv {
+  width: 560px;
+}

@@ -21,3 +21,8 @@ Das gilt für die Anwendung, ihre Architektur und die Entwicklungs- und Testumge
 
 - [Wie arbeiten Tauri, Rust und TypeScript zusammen?](docs/learning/aufbau_architektur.md)
 - [Wie funktioniert die Virtualisierung und warum sieht Windows 96 GiB?](docs/learning/virtualisierung.md)
+
+## Testverhalten
+
+- Wenn du neue features implementierst, teste sie voerst nur auf linux
+- Meilensteine sollen auf allen 3 Plattformen (Linux, Windows, Andoird getestet werden)

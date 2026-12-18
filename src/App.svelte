@@ -4,6 +4,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { isTauri } from "@tauri-apps/api/core";
   import { api, type Hours, type Correction } from "./api";
+  import CsvImport from "./CsvImport.svelte";
   import Reports from "./Reports.svelte";
   let reporting = $state(false);
   import {
@@ -27,9 +28,11 @@
     failed = $state(false),
     status = $state(""),
     conflict = $state(false);
+  let importButton = $state<HTMLButtonElement>();
+  let importer = $state<CsvImport>();
   let dialog: HTMLDialogElement;
   let mode = $state<
-      "edit" | "archive" | "leave" | "backup" | "history" | "standard"
+      "csv" | "edit" | "archive" | "leave" | "backup" | "history" | "standard"
     >("edit"),
     person = $state<Employee>(),
     first = $state(""),
@@ -444,8 +447,8 @@
             >{/each}
         </div>
         {#each visible as p (p.id)}<div class="person">
-            <b>{name(p)}</b>{#if p.active}<button onclick={() => edit(p)}
-                >Bearbeiten</button
+            <b>{p.firstName} {p.lastName} · ID {p.id}</b>{#if p.active}<button
+                onclick={() => edit(p)}>Bearbeiten</button
               ><button onclick={() => edit(p, true)}>Archivieren</button>{/if}
           </div>
         {:else}<p class="empty">
@@ -470,6 +473,16 @@
         >
         <button disabled={busy} onclick={() => tools("history")}
           >Korrekturen</button
+        >
+        <button
+          bind:this={importButton}
+          disabled={busy}
+          onclick={() =>
+            navigate(async () => {
+              mode = "csv";
+              await tick();
+              dialog.showModal();
+            })}>CSV importieren</button
         >
       </div>
       <div class="panel book">
@@ -536,17 +549,33 @@
   {/if}
 </main>
 <dialog
+  class:csv={mode === "csv"}
   bind:this={dialog}
   aria-labelledby="title"
   oncancel={(e) => {
     if (busy) e.preventDefault();
-    else if (selected) {
+    else if (mode === "csv") {
+      e.preventDefault();
+      void importer?.cancel();
+    } else if (selected) {
       e.preventDefault();
       void backup("cancel");
     }
   }}
 >
-  {#if mode === "backup" || mode === "history" || mode === "standard"}
+  {#if mode === "csv"}
+    <CsvImport
+      bind:this={importer}
+      bind:busy
+      close={async () => {
+        dialog.close();
+        mode = "edit";
+        await tick();
+        importButton?.focus();
+      }}
+      refresh={() => load(false)}
+    />
+  {:else if mode === "backup" || mode === "history" || mode === "standard"}
     <h2 id="title">
       {mode === "backup"
         ? "Datensicherung"

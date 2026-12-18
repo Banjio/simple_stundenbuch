@@ -25,3 +25,7 @@ F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einsc
 ## 2026-12-17 – M3 Plattformtests
 
 [F14 und F15](specs/platform-packages/spec.md) · [Archiv](changes/archive/2026-12-17-package-stundenbuch/) · [Nachweise](changes/archive/2026-12-17-package-stundenbuch/verification.md). Windows-11-Installer in KVM und Android-16-Debug-APK im x86_64-Emulator offline geprüft. Linux-Regression und Q01–06 bestanden.
+
+## 2026-12-18 – M4 CSV-Import
+
+[F16a–c](specs/time-import/spec.md), Q01–Q06. Lokale Vorlage, Dateiprüfung, Konfliktvergleich und atomare Übernahme mit Korrekturverlauf. Linux, Windows 11 x64 in KVM und Android 16 im x86_64-Emulator geprüft. Optionale Sprachfunktionen zurückgestellt. [Archiv](changes/archive/2026-12-18-import-working-hours/) · [Prüfbericht](changes/archive/2026-12-18-import-working-hours/verification.md).

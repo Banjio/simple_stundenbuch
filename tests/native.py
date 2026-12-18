@@ -81,6 +81,34 @@ def session(root, phase):
             click("Standardzeit")
             wait("document.querySelector('dialog input')?.value==='08:00'")
             click("Schließen")
+            choice = Path(root,"choice")
+            template = Path(root,"Vorlage.csv")
+            choice.write_text(str(template))
+            click("CSV importieren")
+            click("CSV-Vorlage herunterladen")
+            wait("document.body.innerText.includes('Vorlage gespeichert')")
+            header = template.read_text(encoding="utf-8-sig")
+            assert header.strip()=="Mitarbeiter-ID;Arbeitsdatum;Beginn;Ende;Pause (Min.)"
+            template.write_text(header+f"1;2040-01-02;07:00;16:00;60\n1;{monday};07:00;16:00;60\n2;{sunday};07:00;15:00;90\n")
+            click("CSV auswählen")
+            wait("document.body.innerText.includes('Zeile 4')")
+            click("Abbrechen")
+            click("CSV importieren")
+            click("CSV auswählen")
+            click("Ignorieren")
+            wait("document.body.innerText.includes('1 ignoriert')")
+            click("CSV auswählen")
+            wait("document.body.innerText.includes('2 identisch')")
+            click("Überschreiben")
+            wait("document.body.innerText.includes('1 überschrieben')")
+            click("Schließen")
+        if phase==4:
+            click("CSV importieren")
+            click("CSV auswählen")
+            wait("document.body.innerText.includes('3 identisch')")
+            click("Import bestätigen")
+            wait("document.body.innerText.includes('Import abgeschlossen')")
+            click("Schließen")
         if phase==2:
             click("Auswertungen")
             wait("document.querySelector('.summary strong')?.innerText==='8:00 Std.'")
@@ -160,7 +188,7 @@ with tempfile.TemporaryDirectory() as root:
     folder.mkdir()
     flags=subprocess.check_output(["pkg-config","--cflags","--libs","gtk+-3.0"],text=True).split()
     subprocess.run(["cc","-shared","-fPIC","tests/dialogs.c","-o",root+"/chooser.so",*flags],check=True)
-    for phase in (1,2,3):
+    for phase in (1,2,3,4):
         session(root,phase)
         path=Path(root)/"de.stundenbuch.desktop/stundenbuch.sqlite3"
         assert path.exists()
@@ -171,6 +199,9 @@ with tempfile.TemporaryDirectory() as root:
             db.executemany("INSERT INTO time_entries(employee_id,work_date,start_time,end_time,break_minutes) VALUES(?,?,420,960,?)",
                            [(1,monday,60),(2,sunday,90),(2,f"{year}-01-06",0)])
             db.commit()
+        elif phase>=3:
+            assert db.execute("SELECT count(*) FROM time_entries").fetchone()==(5,)
+            assert db.execute("SELECT old_end,new_end FROM corrections").fetchall()==[(960,900)]
         else:
             assert db.execute("SELECT count(*) FROM time_entries").fetchone()==(4,)
         db.close()

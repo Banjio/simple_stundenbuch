@@ -19,7 +19,15 @@ async fn desktop_choose(
             let (title, action, accept) = if name.is_some() {
                 ("Speichern unter", FileChooserAction::Save, "Speichern")
             } else {
-                ("Sicherung öffnen", FileChooserAction::Open, "Öffnen")
+                (
+                    if ext == "csv" {
+                        "CSV öffnen"
+                    } else {
+                        "Sicherung öffnen"
+                    },
+                    FileChooserAction::Open,
+                    "Öffnen",
+                )
             };
             let dialog = FileChooserDialog::with_buttons(
                 Some(title),
@@ -35,6 +43,7 @@ async fn desktop_choose(
             dialog.set_default_response(ResponseType::Accept);
             let filter = gtk::FileFilter::new();
             filter.add_pattern(&format!("*.{ext}"));
+            filter.add_pattern(&format!("*.{}", ext.to_uppercase()));
             filter.set_name(Some(&ext.to_uppercase()));
             dialog.add_filter(filter);
             if let Some(name) = name {
@@ -91,10 +100,10 @@ impl Document {
         Ok(Some(self.label))
     }
 }
-pub async fn open(window: WebviewWindow) -> Result<Option<Document>> {
+pub async fn open(window: WebviewWindow, ext: &'static str) -> Result<Option<Document>> {
     #[cfg(desktop)]
     {
-        Ok(desktop_choose(window, None, "stundenbuch")
+        Ok(desktop_choose(window, None, ext)
             .await?
             .map(|path| Document {
                 label: path.to_string_lossy().into_owned(),
@@ -103,7 +112,7 @@ pub async fn open(window: WebviewWindow) -> Result<Option<Document>> {
     }
     #[cfg(target_os = "android")]
     {
-        let mut doc = android::staged(&window, "Import.stundenbuch".into())?;
+        let mut doc = android::staged(&window, format!("Import.{ext}"))?;
         let Some(label) = android::transfer(&window, &doc.path, None).await? else {
             return Ok(None);
         };

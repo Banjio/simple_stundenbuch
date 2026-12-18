@@ -104,9 +104,12 @@ pub fn write(dest: &Path, report: &Report, format: Output) -> Result<String> {
         Output::Csv => csv_data(report)?,
         Output::Xlsx => excel(report).map_err(|_| Error::Storage)?,
     };
+    write_file(dest, &data)
+}
+pub fn write_file(dest: &Path, data: &[u8]) -> Result<String> {
     let dir = dest.parent().ok_or(Error::Storage)?;
     let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|_| Error::Storage)?;
-    tmp.write_all(&data)
+    tmp.write_all(data)
         .and_then(|_| tmp.as_file().sync_all())
         .map_err(|_| Error::Storage)?;
     tmp.persist_noclobber(dest).map_err(|_| Error::Storage)?;

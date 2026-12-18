@@ -2,6 +2,7 @@ mod backup;
 mod domain;
 mod export;
 mod files;
+mod import;
 mod reports;
 mod storage;
 use domain::{Change, Error, Result};
@@ -144,7 +145,7 @@ async fn choose_backup(
             .join("Sicherungen");
         files::previous(&dir)?
     } else {
-        files::open(window).await?
+        files::open(window, "stundenbuch").await?
     };
     Ok(slot.as_ref().map(|p| p.label.clone()))
 }
@@ -191,6 +192,7 @@ pub fn run() -> std::result::Result<(), tauri::Error> {
             .build(),
     );
     builder
+        .manage(import::Session::default())
         .manage(Pending::default())
         .manage(Book(tokio::sync::OnceCell::new()))
         .setup(|app| {
@@ -202,6 +204,9 @@ pub fn run() -> std::result::Result<(), tauri::Error> {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            import::save_template,
+            import::choose_csv,
+            import::finish_csv,
             load_history,
             load_standard,
             save_standard,

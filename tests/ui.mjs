@@ -33,6 +33,27 @@ try {
         cmd,
         { input, date, changes, filter, format, hours } = {},
       ) => {
+        if (cmd === "choose_csv") {
+          if (!window.csvAttempt) {
+            window.csvAttempt = true;
+            throw { message: "Zeile 2 – Arbeitsdatum prüfen." };
+          }
+          return {
+            token: 1,
+            added: 1,
+            identical: 1,
+            conflicts: [
+              {
+                line: 4,
+                date: "2026-03-16",
+                person: "Test Muster · ID 1",
+                before: { start: "07:00", end: "16:00", breakMinutes: 60 },
+                after: { start: "07:00", end: "15:00", breakMinutes: 30 },
+              },
+            ],
+          };
+        }
+        if (cmd === "finish_csv") return null;
         if (cmd === "load_standard") return null;
         if (cmd === "save_standard") return hours;
         if (cmd === "load_history")
@@ -310,6 +331,32 @@ try {
   await click("Vorlage speichern und anwenden");
   assert.equal(await inputs.nth(6).inputValue(), "07:30");
   assert.equal(await inputs.first().inputValue(), "06:30");
+  await click("CSV importieren");
+  await click("Abbrechen");
+  assert.equal(await inputs.first().inputValue(), "06:30");
+  await click("CSV importieren");
+  await click("Verwerfen");
+  await click("CSV auswählen");
+  await page
+    .getByRole("alert")
+    .filter({ hasText: /Zeile 2/ })
+    .waitFor();
+  await shot("csv-fehler", 360);
+  await click("CSV auswählen");
+  await page.getByText(/Zeile 4/).waitFor();
+  for (const width of [360, 768, 1280]) {
+    await shot("csv-" + width, width);
+    assert.ok(
+      await page
+        .locator("dialog")
+        .evaluate((d) => d.scrollWidth <= d.clientWidth),
+    );
+  }
+  await page.keyboard.press("Escape");
+  await page.locator("dialog").waitFor({ state: "hidden" });
+  assert.ok(
+    await btn("CSV importieren").evaluate((b) => document.activeElement === b),
+  );
   assert.deepEqual(errors, []);
   console.log("UI PASS");
 } finally {

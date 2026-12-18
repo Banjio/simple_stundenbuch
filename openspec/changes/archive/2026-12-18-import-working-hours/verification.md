@@ -1,0 +1,17 @@
+# M4 – Prüfung am 18.12.2026
+
+## Linux x86_64
+
+- G0, Q06. OpenSpec 2.4.1 mit OPENSPEC_TELEMETRY=0. Vorher fünf gültige Specs und keine aktiven Änderungen. new change import-working-hours, status, instructions proposal/apply und validate import-working-hours --strict erfolgreich vor Umsetzung und nach Designergänzung.
+- G1, Q01. npm run check (keine Warnungen), npm run lint, npm run format, npm test (1), npm run build und npm audit (0 Befunde) erfolgreich. In src-tauri cargo fmt -- --check, cargo clippy --offline --locked --all-targets -- -D warnings, cargo test --offline --locked (9) und cargo build --offline --locked erfolgreich. Kein cargo-audit installiert. Keine neuen Abhängigkeiten oder Berechtigungen.
+- G2, Q02–03, F16a–c. src-tauri/src/import.rs prüft Format, Schaltjahr, Pausen, Duplikate, UTF-8, Größe und unbekannte oder archivierte Personen. mixed_import mit echter temporärer SQLite prüft gemischte Liste, alle Entscheidungen, Fehler nach erster Einfügung mittels Trigger, erneute Entscheidung nach Änderung, abgelaufene Kennung, Verlauf und erneutes Öffnen. Keine Migration notwendig.
+- G3, Q04. npm run ui mit Chromium und simuliertem IPC. Entwurfsschutz, Fehlermeldung, erneute Auswahl, Wertevergleich, Escape und Fokus nach Abbruch. Nach Fokuskorrektur ohne Konsolenfehler. Sichtprüfung docs/evidence/csv-fehler.png und csv-{360,768,1280}.png. Keine externen Requests im Browserablauf.
+- G3, Q05. GSETTINGS_BACKEND=memory python3 tests/native.py mit vier WebKitGTK-Starts, temporärem XDG-Profil und blockierendem HTTP-Proxy. Echte GTK-Dateidialoge für Vorlage und Auswahl, Abbruch, Ignorieren, Überschreiben, identischer Reimport nach Neustart sowie SQLite-Abgleich von Anzahl und Korrektur erfolgreich. GVFS meldete Rückgriff auf den Sitzungsbus.
+
+## Zielsysteme
+
+Testdatei m4.csv entsprechend der Vorlage mit ID 1, 2040-01-02, 07:00–16:00 und 60 Minuten Pause. Erwartet werden eine neue Buchung und nach Neustart eine identische.
+
+- Windows 11 x64 PASS. LLVM-MinGW 20261215 UCRT x64 nach SHA-256-Prüfung mit den Bibliothekslinks wie in der M3-Plattformprüfung. cargo build --manifest-path src-tauri/Cargo.toml --release --locked --target x86_64-pc-windows-gnu. EXE SHA-256 aba379cc36bf8d2036ee62b2eaab7f7838e467a9e28cbc07dffb8c7bf3962ac5. KVM ohne Netzwerk, temporärer Snapshot mit Kopie des zugehörigen TPM-Zustands. EXE mit WebView2Loader.dll und m4.csv von Transfer-CD. Dateiauswahl und Bestätigung per Tastatur, Erfolg 1 neu, App geschlossen und erneut geöffnet, [0 neu und 1 identisch](windows-neustart.png). Kein neuer Installer geprüft.
+- Android 16 PASS. source scripts/android-env.sh und node_modules/.bin/tauri android build --ci --debug --apk --target x86_64. app-universal-debug.apk SHA-256 0c493b94583c40f0e365457e98bde9c2e479d34ce6a74a0f96b5c504eb9e4889. adb install -r auf Stundenbuch_API_36, Flugmodus, m4.csv in Downloads. Nach einem unterbrochenen Emulatorlauf Auswahl erneut gestartet. Über Systemdialog importiert, Erfolg 1 neu, am force-stop und erneuter Start, [0 neu und 1 identisch](android-neustart.png). Keine Aussage zu ARM-Geräten oder Store-Paketen.
+- G4. F16a–c mit Aufgaben 1.1–1.6 abgeglichen. Die gemischte Konfliktliste, Rollback und konkurrierende Änderungen wurden auf Linux geprüft. Die anderen Plattformen decken Auswahl, Bestätigung und Persistenz ab. Keine Sprachfunktionen, keine Änderung am Datenbankschema. Anleitung in README.md. Browserbelege im selben Verzeichnis wie dieser Bericht.

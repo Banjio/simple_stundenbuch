@@ -1,10 +1,10 @@
 # Projektsteckbrief – Stundenbuch
 
 **Version:** 1.0  
-**Stand:** 17. Dezember 2026<br>
-**Aktueller Meilenstein:** M3 – Komfort, Stabilität und Packaging (abgeschlossen)<br>
+**Stand:** 18. Dezember 2026<br>
+**Aktueller Meilenstein:** M4 – CSV-Import (abgeschlossen)<br>
 **Entwicklungsskill:** `build-local-app`  
-**Status:** M1–M3 archiviert. M3 auf Linux, Windows 11 in KVM und Android 16 im x86_64-Emulator geprüft (siehe [Changelog](CHANGELOG.md))
+**Status:** M1–M4 archiviert. M4 auf Linux, Windows 11 in KVM und Android 16 im x86_64-Emulator geprüft (siehe [Changelog](CHANGELOG.md))
 
 ## 1. Projektziel
 
@@ -150,11 +150,11 @@ Diese Annahmen dürfen bei einem nachweisbaren Widerspruch zum Projektziel nicht
 | M1 – Funktionaler Prototyp (abgeschlossen) | Mitarbeiterverwaltung, tägliche Erfassung, Berechnung, Speicherung, Korrekturen, responsive UI | F01–F07 sowie Q01–Q06 erfüllt; realer SQLite-Persistenztest und gerenderte UI-Validierung; OpenSpec-Änderungen verifiziert und archiviert |
 | M2 – Auswertungen (abgeschlossen) | Tages-, Wochen-, Monats-, Jahresübersicht und frei wählbare Zeiträume; Filter nach einem oder allen Mitarbeitern; CSV-/Excel-Export | Korrekte Aggregation aus realen Einträgen, inklusive Zeitgrenzen und archivierter Mitarbeiter; Export entspricht ausgewähltem Zeitraum |
 | M3 – Komfort, Stabilität und Packaging (abgeschlossen) | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Linux, Windows-EXE/Installer und Android-APK | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
-| M4 – CSV-Import und optionale Sprachfunktionen | Verbindlich F16 – Arbeitszeiten aus einer CSV-Datei importieren, Vorlage in der App herunterladen und Konflikte prüfen. Optional lokale Spracheingabe und Sprachausgabe. | F16 erfüllt einschließlich Überschreiben, Ignorieren und vollständigem Abbruch. Bei Sprachfunktionen erkannte Zeiten vor dem Speichern bestätigen lassen sowie Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen. |
+| M4 – CSV-Import (abgeschlossen), Sprachfunktionen optional zurückgestellt | Verbindlich F16 – Arbeitszeiten aus einer CSV-Datei importieren, Vorlage in der App herunterladen und Konflikte prüfen. Optional lokale Spracheingabe und Sprachausgabe. | F16 erfüllt einschließlich Überschreiben, Ignorieren und vollständigem Abbruch. Bei Sprachfunktionen erkannte Zeiten vor dem Speichern bestätigen lassen sowie Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen. |
 
-M3 ist für die genannten Testumgebungen abgeschlossen. F16 ist für M4 verbindlich eingeplant. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
+M3 ist für die genannten Testumgebungen abgeschlossen. F16 ist umgesetzt und auf allen drei Testplattformen geprüft. Die optionalen Sprachfunktionen bleiben zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
 
-### M4 – F16 Arbeitszeiten aus CSV importieren (verbindlich, noch nicht umgesetzt)
+### M4 – F16 Arbeitszeiten aus CSV importieren (verbindlich, umgesetzt)
 
 Der Nutzer kann über **„CSV-Vorlage herunterladen“** eine Vorlage lokal speichern, in einem Tabellenprogramm ausfüllen und als CSV-Datei über **„CSV importieren“** auswählen. Die Vorlage enthält Spalten für Mitarbeiter-ID, Arbeitsdatum, Beginn, Ende und Pause in Minuten. Die App erklärt die erwarteten Formate und berechnet die Nettozeit nach denselben Regeln wie bei der manuellen Eingabe.
 

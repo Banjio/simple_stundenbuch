@@ -39,7 +39,18 @@ export type Correction = {
   before: Hours;
   after: Hours;
 };
+export type CsvPreview = {
+  token: number;
+  added: number;
+  identical: number;
+  conflicts: (Omit<Correction, "at"> & { line: number; date: string })[];
+};
+export type Decision = "cancel" | "ignore" | "overwrite" | "add";
 export const api = {
+  template: () => invoke<string | null>("save_template"),
+  csv: () => invoke<CsvPreview | null>("choose_csv"),
+  finishCsv: (token: number, decision: Decision) =>
+    invoke<CsvPreview | null>("finish_csv", { token, decision }),
   standard: () => invoke<Hours | null>("load_standard"),
   setStandard: (hours: Hours) => invoke<Hours>("save_standard", { hours }),
   history: (date: string) => invoke<Correction[]>("load_history", { date }),

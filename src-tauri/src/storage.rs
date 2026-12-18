@@ -72,7 +72,7 @@ struct Line {
 pub struct Day {
     date: String,
     rows: Vec<Line>,
-    total: i64,
+    pub(crate) total: i64,
 }
 pub async fn read(conn: &mut SqliteConnection, day: &str) -> Result<Day> {
     date(day)?;
@@ -114,13 +114,7 @@ pub async fn save(db: &SqlitePool, day: &str, changes: Vec<Change>) -> Result<Da
         if !seen.insert(id) {
             return Err(Error::Invalid);
         }
-        let (a, b, _) = c.interval()?;
-        let query=match c.expected_revision{
- None=>sqlx::query("INSERT INTO time_entries(start_time,end_time,break_minutes,work_date,employee_id) SELECT ?,?,?,?,id FROM employees WHERE id=? AND active ON CONFLICT(employee_id,work_date) DO NOTHING").bind(a).bind(b).bind(c.break_minutes).bind(day).bind(id),
- Some(rev)=>sqlx::query("UPDATE time_entries SET start_time=?,end_time=?,break_minutes=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE work_date=? AND employee_id=? AND revision=?").bind(a).bind(b).bind(c.break_minutes).bind(day).bind(id).bind(rev)};
-        if query.execute(&mut *tx).await?.rows_affected() != 1 {
-            return Err(Error::Conflict);
-        }
+        write_entry(&mut tx, day, id, &c).await?;
     }
     let result = read(&mut tx, day).await?;
     tx.commit().await?;
@@ -129,15 +123,15 @@ pub async fn save(db: &SqlitePool, day: &str, changes: Vec<Change>) -> Result<Da
 #[cfg(test)]
 mod tests;
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Hours {
-    start: String,
-    end: String,
-    break_minutes: i64,
+    pub(crate) start: String,
+    pub(crate) end: String,
+    pub(crate) break_minutes: i64,
 }
 impl Hours {
-    fn new((a, b, p): (i64, i64, i64)) -> Self {
+    pub(crate) fn new((a, b, p): (i64, i64, i64)) -> Self {
         Self {
             start: clock(a),
             end: clock(b),
@@ -177,4 +171,20 @@ pub async fn history(db: &SqlitePool, day: &str) -> Result<Vec<Correction>> {
             })
         })
         .collect()
+}
+
+pub(crate) async fn write_entry(
+    conn: &mut SqliteConnection,
+    day: &str,
+    id: i64,
+    c: &Change,
+) -> Result<()> {
+    let (a, b, _) = c.interval()?;
+    let query=match c.expected_revision{
+ None=>sqlx::query("INSERT INTO time_entries(start_time,end_time,break_minutes,work_date,employee_id) SELECT ?,?,?,?,id FROM employees WHERE id=? AND active ON CONFLICT(employee_id,work_date) DO NOTHING").bind(a).bind(b).bind(c.break_minutes).bind(day).bind(id),
+ Some(rev)=>sqlx::query("UPDATE time_entries SET start_time=?,end_time=?,break_minutes=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE work_date=? AND employee_id=? AND revision=?").bind(a).bind(b).bind(c.break_minutes).bind(day).bind(id).bind(rev)};
+    if query.execute(conn).await?.rows_affected() != 1 {
+        return Err(Error::Conflict);
+    }
+    Ok(())
 }
