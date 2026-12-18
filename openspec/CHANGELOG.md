@@ -33,3 +33,7 @@ F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einsc
 ## 2026-12-18 – M4 Mitarbeiteradresse und CSV-Vorlage
 
 [F01a](specs/employee-management/spec.md), [F11a](specs/local-persistence/spec.md), [F16a](specs/time-import/spec.md), Q01–Q06. Optionale Adresse, kompatible Wiederherstellung und direkte CSV-Vorlage mit Personenabgleich. [Archiv und Plattformtests](changes/archive/2026-12-18-extend-employee-template/verification.md).
+
+## 2026-12-18 – GitHub-Release-Entwürfe
+
+[R01–R03](specs/release-automation/spec.md). Tests, drei Plattformpakete, isolierte APK-Signierung und Prüfsummen. [Archiv und Prüfung](changes/archive/2026-12-18-build-release-drafts/verification.md). Der erste Alpha-Entwurf wurde per manuellem Workflow-Start erstellt. Die Freigabe bleibt manuell.

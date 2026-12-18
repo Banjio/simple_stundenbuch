@@ -106,3 +106,7 @@ Sicherungen enthalten auch die Adressen und sind unverschlüsselt. Ältere Siche
 5. Bestätige die Vorschau. **Überschreiben** protokolliert alle angezeigten Änderungen unter **Korrekturen**. **Ignorieren** behält die gespeicherten Werte. Beide Optionen übernehmen neue Buchungen. Identische Einträge bleiben unverändert. **Abbrechen** verwirft die gesamte Auswahl. Bei zwischenzeitlichen Änderungen die aktualisierte Vorschau erneut prüfen.
 
 Die App übernimmt den beim Auswählen gelesenen Stand. Nach einer Änderung in der Tabellenkalkulation die Datei erneut auswählen. Die CSV aus **Auswertungen** hat zusätzliche Spalten und eignet sich nicht als Importvorlage.
+
+## Release-Entwürfe
+
+Ein Versions-Tag startet Tests und Builds für Linux x64, Windows x64 und Android ARM64. Die Veröffentlichung erfolgt nach manueller Prüfung. [Vorhandenen Tag bauen, Downloads testen und freigeben](docs/instructions/release.md).
