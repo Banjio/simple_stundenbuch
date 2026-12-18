@@ -110,3 +110,7 @@ Die App übernimmt den beim Auswählen gelesenen Stand. Nach einer Änderung in 
 ## Release-Entwürfe
 
 Ein Versions-Tag startet Tests und Builds für Linux x64, Windows x64 und Android ARM64. Die Veröffentlichung erfolgt nach manueller Prüfung. [Vorhandenen Tag bauen, Downloads testen und freigeben](docs/instructions/release.md).
+
+## Lizenz
+
+Stundenbuch steht unter der [MIT-Lizenz](LICENSE).
