@@ -26,3 +26,8 @@ Das gilt für die Anwendung, ihre Architektur und die Entwicklungs- und Testumge
 
 - Wenn du neue features implementierst, teste sie voerst nur auf linux
 - Meilensteine sollen auf allen 3 Plattformen (Linux, Windows, Andoird getestet werden)
+
+
+## Branching Regeln
+- Main branch ist geschützt und es können nur via pull requests änderungen in den main branch gebracht werden
+- 
