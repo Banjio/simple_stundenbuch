@@ -1,6 +1,6 @@
 # Stundenbuch
 
-Lokale Einzelplatz-App für die tägliche Erfassung. Unter Linux x86_64 geprüft mit Node 26.15, npm, Rust/Cargo 1.87, C-Toolchain, pkg-config, GTK 3 und WebKitGTK 4.1 (2.54.5). Tauri 2 nutzt die System-WebView. Die Datenbankbibliothek wird mit SQLx eingebunden.
+Lokale Einzelplatz-App für die tägliche Erfassung. Unter Linux x86_64 geprüft mit Node 26.15, npm, Rust/Cargo 1.94, C-Toolchain, pkg-config, GTK 3 und WebKitGTK 4.1 (2.54.5). Tauri 2 nutzt die System-WebView. Die Datenbankbibliothek wird mit SQLx eingebunden.
 
 ## Start
 

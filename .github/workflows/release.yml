@@ -71,11 +71,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-          rustup toolchain install 1.87.0 --profile minimal --component rustfmt,clippy
+          rustup toolchain install 1.94.0 --profile minimal --component rustfmt,clippy
           cd src-tauri
-          cargo +1.87.0 fmt -- --check
-          cargo +1.87.0 clippy --locked --all-targets -- -D warnings
-          cargo +1.87.0 test --locked
+          cargo +1.94.0 fmt -- --check
+          cargo +1.94.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.94.0 test --locked
 
   build:
     needs: check
@@ -104,8 +104,8 @@ jobs:
       - name: Build vorbereiten
         shell: bash
         run: |
-          rustup toolchain install 1.87.0 --profile minimal
-          rustup override set 1.87.0
+          rustup toolchain install 1.94.0 --profile minimal
+          rustup override set 1.94.0
           npm ci
           mkdir output
           node -e "require('fs').writeFileSync('release.json', JSON.stringify({version:process.env.TAG.slice(1)}))"

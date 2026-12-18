@@ -3,7 +3,7 @@ name="stundenbuch"
 version="0.1.0"
 license = "MIT"
 edition="2021"
-rust-version="1.87"
+rust-version="1.94"
 
 [lib]
 name="stundenbuch_lib"
@@ -15,11 +15,11 @@ tauri-build= { version = "2", features = [] }
 [dependencies]
 tauri= {version="2",features= ["custom-protocol"] }
 serde= {version="1",features= ["derive"] }
-sqlx= {version="0.8",default-features=false,features= ["runtime-tokio", "sqlite", "migrate", "macros"] }
+sqlx= {version="0.9.1",default-features=false,features= ["runtime-tokio", "sqlite", "migrate", "macros"] }
 chrono="0.4"
 tokio= {version="1",features= ["sync"] }
 
-rust_xlsxwriter="0.90"
+rust_xlsxwriter="0.106"
 csv="1"
 sha2="0.10"
 serde_json="1"
@@ -36,3 +36,7 @@ gtk = "0.18"
 
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 rfd = { version = "0.15.4", default-features = false }
+
+# GTK 3 requires glib 0.18. See vendor/README.md for the upstream fix.
+[patch.crates-io]
+glib = { path = "vendor/glib-0.18.5" }
