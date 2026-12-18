@@ -25,6 +25,7 @@ pub struct Employee {
     id: String,
     first_name: String,
     last_name: String,
+    address: Option<String>,
     active: bool,
     revision: i64,
 }
@@ -34,11 +35,12 @@ pub struct Input {
     id: Option<String>,
     first_name: String,
     last_name: String,
+    address: Option<String>,
     active: bool,
     revision: Option<i64>,
 }
 pub async fn list(db: &SqlitePool) -> Result<Vec<Employee>> {
-    Ok(sqlx::query_as("SELECT CAST(id AS TEXT) id, first_name,last_name,active,revision FROM employees ORDER BY last_name,first_name,employees.id").fetch_all(db).await?)
+    Ok(sqlx::query_as("SELECT CAST(id AS TEXT) id, first_name,last_name,address,active,revision FROM employees ORDER BY last_name,first_name,employees.id").fetch_all(db).await?)
 }
 pub async fn put(db: &SqlitePool, input: Input) -> Result<Employee> {
     let (a, b) = (input.first_name.trim(), input.last_name.trim());
@@ -48,10 +50,34 @@ pub async fn put(db: &SqlitePool, input: Input) -> Result<Employee> {
     {
         return Err(Error::Invalid);
     }
-    let row=match(input.id,input.revision){
- (None,None) if input.active=>sqlx::query_as("INSERT INTO employees(first_name,last_name) VALUES(?,?) RETURNING CAST(id AS TEXT) id,first_name,last_name,active,revision").bind(a).bind(b).fetch_optional(db).await?,
- (Some(id),Some(rev))=>sqlx::query_as("UPDATE employees SET first_name=?,last_name=?,active=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=? AND active=1 RETURNING CAST(id AS TEXT) id,first_name,last_name,active,revision").bind(a).bind(b).bind(input.active).bind(id).bind(rev).fetch_optional(db).await?,
- _=>return Err(Error::Invalid)};
+    let address = normalize_address(input.address.as_deref())?;
+    let row = match (input.id, input.revision) {
+        (None, None) if input.active => {
+            sqlx::query_as(
+                "INSERT INTO employees(first_name,last_name,address) VALUES(?,?,?)
+             RETURNING CAST(id AS TEXT) id,first_name,last_name,address,active,revision",
+            )
+            .bind(a)
+            .bind(b)
+            .bind(address)
+            .fetch_optional(db)
+            .await?
+        }
+        (Some(id), Some(rev)) => sqlx::query_as(
+            "UPDATE employees SET first_name=?,last_name=?,address=?,active=?,revision=revision+1,
+             updated_at=CURRENT_TIMESTAMP WHERE id=? AND revision=? AND active=1
+             RETURNING CAST(id AS TEXT) id,first_name,last_name,address,active,revision",
+        )
+        .bind(a)
+        .bind(b)
+        .bind(address)
+        .bind(input.active)
+        .bind(id)
+        .bind(rev)
+        .fetch_optional(db)
+        .await?,
+        _ => return Err(Error::Invalid),
+    };
     row.ok_or(Error::Conflict)
 }
 #[derive(Serialize, Debug)]
@@ -76,7 +102,7 @@ pub struct Day {
 }
 pub async fn read(conn: &mut SqliteConnection, day: &str) -> Result<Day> {
     date(day)?;
-    let records=sqlx::query("SELECT CAST(e.id AS TEXT) id,e.first_name,e.last_name,e.active,e.revision,t.start_time,t.end_time,t.break_minutes,t.revision ver FROM employees e LEFT JOIN time_entries t ON t.employee_id=e.id AND t.work_date=? WHERE e.active OR t.id IS NOT NULL ORDER BY e.last_name,e.first_name,e.id").bind(day).fetch_all(conn).await?;
+    let records=sqlx::query("SELECT CAST(e.id AS TEXT) id,e.first_name,e.last_name,e.address,e.active,e.revision,t.start_time,t.end_time,t.break_minutes,t.revision ver FROM employees e LEFT JOIN time_entries t ON t.employee_id=e.id AND t.work_date=? WHERE e.active OR t.id IS NOT NULL ORDER BY e.last_name,e.first_name,e.id").bind(day).fetch_all(conn).await?;
     let mut total = 0;
     let mut rows = Vec::new();
     for r in records {

@@ -2,9 +2,9 @@
 
 **Version:** 1.0  
 **Stand:** 18. Dezember 2026<br>
-**Aktueller Meilenstein:** M4 – CSV-Import (abgeschlossen)<br>
+**Aktueller Meilenstein:** M4 – CSV-Import und Mitarbeiteradresse (abgeschlossen)<br>
 **Entwicklungsskill:** `build-local-app`  
-**Status:** M1–M4 archiviert. M4 auf Linux, Windows 11 in KVM und Android 16 im x86_64-Emulator geprüft (siehe [Changelog](CHANGELOG.md))
+**Status:** M1–M4 archiviert. M4 einschließlich Mitarbeiteradresse und erweiterter Vorlage auf Linux, Windows 11 in KVM und Android 16 im x86_64-Emulator geprüft (siehe [Changelog](CHANGELOG.md))
 
 ## 1. Projektziel
 
@@ -108,12 +108,13 @@ Keine zusätzlichen Dashboards und keine eigenständige Statistikseite in M1.
 | id                     | Stabile Primärschlüssel-ID        |
 | first_name             | TEXT                              |
 | last_name              | TEXT                              |
+| address                | TEXT, optional (NULL)             |
 | active                 | BOOLEAN, intern SQLite-kompatibel |
 | created_at, updated_at | Zeitstempel                       |
 
-**Geplante Erweiterung des Mitarbeitermodells**
+**M4 – Erweiterung des Mitarbeitermodells**
 
-- [ ] [F01 – Mitarbeiter verwalten](specs/employee-management/spec.md) – Eine optionale Adresse ergänzen. Die Datenbank soll eine fehlende Adresse zulassen (`NULL`). Beim Anlegen und Bearbeiten darf das Feld leer bleiben. Eine eingetragene Adresse soll sich wieder entfernen lassen. Bestehende Mitarbeiter bleiben ohne Nachpflege gültig.
+- [x] [F01 – Mitarbeiter verwalten](specs/employee-management/spec.md) – Eine optionale Adresse ergänzen. Die Datenbank soll eine fehlende Adresse zulassen (`NULL`). Beim Anlegen und Bearbeiten darf das Feld leer bleiben. Eine eingetragene Adresse soll sich wieder entfernen lassen. Bestehende Mitarbeiter bleiben ohne Nachpflege gültig.
 
 **time_entries**
 
@@ -150,13 +151,13 @@ Diese Annahmen dürfen bei einem nachweisbaren Widerspruch zum Projektziel nicht
 | M1 – Funktionaler Prototyp (abgeschlossen) | Mitarbeiterverwaltung, tägliche Erfassung, Berechnung, Speicherung, Korrekturen, responsive UI | F01–F07 sowie Q01–Q06 erfüllt; realer SQLite-Persistenztest und gerenderte UI-Validierung; OpenSpec-Änderungen verifiziert und archiviert |
 | M2 – Auswertungen (abgeschlossen) | Tages-, Wochen-, Monats-, Jahresübersicht und frei wählbare Zeiträume; Filter nach einem oder allen Mitarbeitern; CSV-/Excel-Export | Korrekte Aggregation aus realen Einträgen, inklusive Zeitgrenzen und archivierter Mitarbeiter; Export entspricht ausgewähltem Zeitraum |
 | M3 – Komfort, Stabilität und Packaging (abgeschlossen) | Backups/Wiederherstellung, protokollierte Korrekturen, Standardarbeitszeiten/Übernahme des Vortags, Linux, Windows-EXE/Installer und Android-APK | Verifizierte Datensicherung und Wiederherstellung; nachvollziehbare Änderungen; geforderte Build-Artefakte erstellt und auf den jeweiligen Zielplattformen getestet |
-| M4 – CSV-Import (abgeschlossen), Sprachfunktionen optional zurückgestellt | Verbindlich F16 – Arbeitszeiten aus einer CSV-Datei importieren, Vorlage in der App herunterladen und Konflikte prüfen. Optional lokale Spracheingabe und Sprachausgabe. | F16 erfüllt einschließlich Überschreiben, Ignorieren und vollständigem Abbruch. Bei Sprachfunktionen erkannte Zeiten vor dem Speichern bestätigen lassen sowie Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen. |
+| M4 – CSV-Import und Mitarbeiteradresse (abgeschlossen), Sprachfunktionen optional zurückgestellt | Verbindlich F01a – optionale Adresse und F16 – Arbeitszeiten aus einer CSV-Datei importieren, Vorlage in der App herunterladen und Konflikte prüfen. Optional lokale Spracheingabe und Sprachausgabe. | F01a inklusive Speicherung, Entfernen und Wiederherstellung erfüllt. F16 erfüllt einschließlich Überschreiben, Ignorieren und vollständigem Abbruch. Bei Sprachfunktionen erkannte Zeiten vor dem Speichern bestätigen lassen sowie Datenschutz, Offline-Fähigkeit und Ressourcenverbrauch prüfen. |
 
-M3 ist für die genannten Testumgebungen abgeschlossen. F16 ist umgesetzt und auf allen drei Testplattformen geprüft. Die optionalen Sprachfunktionen bleiben zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
+M3 ist für die genannten Testumgebungen abgeschlossen. Die Mitarbeiteradresse und die um Personenangaben erweiterte Vorlage gehören verbindlich zu M4. Die optionalen Sprachfunktionen bleiben zurückgestellt. Eine Synchronisation zwischen Geräten wird erst bei tatsächlichem Bedarf als eigener Änderungsumfang konzipiert.
 
 ### M4 – F16 Arbeitszeiten aus CSV importieren (verbindlich, umgesetzt)
 
-Der Nutzer kann über **„CSV-Vorlage herunterladen“** eine Vorlage lokal speichern, in einem Tabellenprogramm ausfüllen und als CSV-Datei über **„CSV importieren“** auswählen. Die Vorlage enthält Spalten für Mitarbeiter-ID, Arbeitsdatum, Beginn, Ende und Pause in Minuten. Die App erklärt die erwarteten Formate und berechnet die Nettozeit nach denselben Regeln wie bei der manuellen Eingabe.
+Der Nutzer kann über **„CSV-Vorlage herunterladen“** eine Vorlage lokal speichern, in einem Tabellenprogramm ausfüllen und als CSV-Datei über **„CSV importieren“** auswählen. Die leere Vorlage enthält Tag, Nachname, Vorname, Adresse, Beginn, Ende, Pause in Minuten und Mitarbeiter-ID. Der Download ist direkt in der Stundenerfassung verfügbar. Optionale Personenangaben werden mit dem Bestand abgeglichen. Der Import verändert keine Stammdaten. Die App erklärt die erwarteten Formate und berechnet die Nettozeit nach denselben Regeln wie bei der manuellen Eingabe.
 
 Vor dem ersten Schreibzugriff prüft die App die gesamte Datei. Sie ordnet jede Zeile über Mitarbeiter-ID und Arbeitsdatum zu. Neue gültige Einträge können übernommen werden. Identische Einträge bleiben unverändert. Weichen Beginn, Ende oder Pause von einem bestehenden Eintrag ab, zeigt die App alle betroffenen Zeilen mit CSV-Zeilennummer, Mitarbeiter, Datum sowie den gespeicherten und den eingelesenen Werten nebeneinander an.
 

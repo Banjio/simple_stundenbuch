@@ -50,7 +50,7 @@ def session(root, phase):
         if phase==1:
             click("Ersten Mitarbeiter anlegen")
             wait("document.querySelector('#first')")
-            fill("dialog input",["Test","Muster"])
+            fill("dialog input",["Test","Muster","Testweg 1, 12345 Teststadt"])
             click("Speichern")
             wait("document.querySelector('.row input')")
             fill(".row input",["07:00","16:00","60"])
@@ -59,7 +59,7 @@ def session(root, phase):
             click("Mitarbeiter")
             click("＋ Mitarbeiter anlegen")
             wait("document.querySelector('#first')")
-            fill("dialog input",["Jörg","Müller"])
+            fill("dialog input",["Jörg","Müller",""])
             lock=sqlite3.connect(Path(root)/"de.stundenbuch.desktop/stundenbuch.sqlite3")
             try:
                 lock.execute("BEGIN IMMEDIATE")
@@ -84,12 +84,12 @@ def session(root, phase):
             choice = Path(root,"choice")
             template = Path(root,"Vorlage.csv")
             choice.write_text(str(template))
-            click("CSV importieren")
             click("CSV-Vorlage herunterladen")
             wait("document.body.innerText.includes('Vorlage gespeichert')")
             header = template.read_text(encoding="utf-8-sig")
-            assert header.strip()=="Mitarbeiter-ID;Arbeitsdatum;Beginn;Ende;Pause (Min.)"
-            template.write_text(header+f"1;2040-01-02;07:00;16:00;60\n1;{monday};07:00;16:00;60\n2;{sunday};07:00;15:00;90\n")
+            assert header.strip()=="Tag;Nachname;Vorname;Adresse;Beginn;Ende;Pause (Min.);Mitarbeiter-ID"
+            template.write_text(header+f"2040-01-02;Muster;Test;Testweg 1, 12345 Teststadt;07:00;16:00;60;1\n{monday};Muster;Test;;07:00;16:00;60;1\n{sunday};Müller;Jörg;;07:00;15:00;90;2\n")
+            click("CSV importieren")
             click("CSV auswählen")
             wait("document.body.innerText.includes('Zeile 4')")
             click("Abbrechen")
@@ -193,6 +193,7 @@ with tempfile.TemporaryDirectory() as root:
         path=Path(root)/"de.stundenbuch.desktop/stundenbuch.sqlite3"
         assert path.exists()
         db=sqlite3.connect(path)
+        assert db.execute("SELECT address FROM employees ORDER BY id").fetchall()==[("Testweg 1, 12345 Teststadt",),(None,)]
         assert db.execute("SELECT COUNT(*) FROM employees").fetchone()==(2,)
         if phase==1:
             assert db.execute("SELECT start_time,end_time,break_minutes FROM time_entries").fetchall()==[(420,960,60)]

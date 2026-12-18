@@ -33,6 +33,7 @@ try {
         cmd,
         { input, date, changes, filter, format, hours } = {},
       ) => {
+        if (cmd === "save_template") return "/Downloads/Vorlage.csv";
         if (cmd === "choose_csv") {
           if (!window.csvAttempt) {
             window.csvAttempt = true;
@@ -182,6 +183,8 @@ try {
   await mkdir("docs/evidence", { recursive: true });
   await page.goto("http://stunden.test/");
   await click("Erneut versuchen");
+  await click("CSV-Vorlage herunterladen");
+  await page.getByText(/Vorlage gespeichert/).waitFor();
   await click("Ersten Mitarbeiter anlegen");
   await click("Speichern");
   await page.getByRole("alert").waitFor();
@@ -192,6 +195,7 @@ try {
     await click("Speichern");
     await page.locator("dialog").waitFor({ state: "hidden" });
   }
+  await page.getByLabel("Adresse").fill("Testweg 1, 12345 Teststadt");
   await add("Lena", "Berg");
   await click("Mitarbeiter");
   for (const [a, b] of [
@@ -206,7 +210,18 @@ try {
   await page.getByText("Bearbeiten").last().click();
   await add("Jana", "Winterfeld");
   await page.getByText("Jana Winterfeld").waitFor();
+  await page.getByText("Testweg 1, 12345 Teststadt").waitFor();
   await shot("personen", 768);
+  await page.getByText("Bearbeiten").first().click();
+  assert.equal(
+    await page.getByLabel("Adresse").inputValue(),
+    "Testweg 1, 12345 Teststadt",
+  );
+  await page.getByLabel("Adresse").fill("");
+  await click("Speichern");
+  await page
+    .getByText("Testweg 1, 12345 Teststadt")
+    .waitFor({ state: "hidden" });
   await click("Stundenerfassung");
   const inputs = page.locator(".row input");
   assert.equal(await page.locator("[aria-invalid=true]").count(), 0);

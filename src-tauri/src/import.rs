@@ -9,7 +9,8 @@ use sqlx::{SqliteConnection, SqlitePool};
 use std::{collections::HashSet, io::Read};
 use tauri::{State, WebviewWindow};
 
-const HEADER: &str = "Mitarbeiter-ID;Arbeitsdatum;Beginn;Ende;Pause (Min.)";
+const HEADER: &str = "Tag;Nachname;Vorname;Adresse;Beginn;Ende;Pause (Min.);Mitarbeiter-ID";
+const LEGACY: &str = "Mitarbeiter-ID;Arbeitsdatum;Beginn;Ende;Pause (Min.)";
 const LIMIT: u64 = 4 * 1024 * 1024;
 
 #[tauri::command]
@@ -53,14 +54,21 @@ struct Record {
     id: i64,
     date: String,
     hours: Hours,
+    identity: [String; 3],
 }
-fn fields(line: &str) -> impl Iterator<Item = &str> {
-    line.split(';').map(|s| {
-        let s = s.trim();
-        s.strip_prefix('"')
-            .and_then(|v| v.strip_suffix('"'))
-            .unwrap_or(s)
-    })
+fn fields(s: &str, line: usize) -> Checked<csv::StringRecord> {
+    if !s.contains('"') {
+        return Ok(s.split(';').map(str::trim).collect());
+    }
+    csv::ReaderBuilder::new()
+        .delimiter(b';')
+        .has_headers(false)
+        .trim(csv::Trim::All)
+        .from_reader(s.as_bytes())
+        .records()
+        .next()
+        .and_then(|r| r.ok())
+        .ok_or_else(|| invalid(line, "CSV-Format prüfen."))
 }
 fn number(s: &str) -> Option<i64> {
     s.bytes()
@@ -78,10 +86,9 @@ fn parse(bytes: &[u8]) -> Checked<Vec<Record>> {
         message: "Bitte als UTF-8 speichern.".into(),
     })?;
     let mut lines = text.trim_start_matches('\u{feff}').lines().enumerate();
-    if !lines
-        .next()
-        .is_some_and(|(_, s)| fields(s).eq(HEADER.split(';')))
-    {
+    let head = fields(lines.next().map_or("", |(_, s)| s), 1)?;
+    let legacy = head.iter().eq(LEGACY.split(';'));
+    if !legacy && !head.iter().eq(HEADER.split(';')) {
         return Err(invalid(1, "Bitte die Kopfzeile der CSV-Vorlage verwenden."));
     }
     let mut rows = Vec::new();
@@ -94,16 +101,30 @@ fn parse(bytes: &[u8]) -> Checked<Vec<Record>> {
         if rows.len() >= 10000 {
             return Err(invalid(line, "Maximal 10 000 Buchungen pro Datei."));
         }
-        let mut parts = fields(s);
-        let (Some(key), Some(day), Some(start), Some(end), Some(pause), None) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else {
-            return Err(invalid(line, "Fünf Spalten mit Semikolon trennen."));
+        let parts = fields(s, line)?;
+        let (key, day, start, end, pause, identity) = match (legacy, parts.len()) {
+            (true, 5) => (
+                &parts[0],
+                &parts[1],
+                &parts[2],
+                &parts[3],
+                &parts[4],
+                Default::default(),
+            ),
+            (false, 8) => (
+                &parts[7],
+                &parts[0],
+                &parts[4],
+                &parts[5],
+                &parts[6],
+                [parts[1].into(), parts[2].into(), parts[3].into()],
+            ),
+            _ => {
+                return Err(invalid(
+                    line,
+                    "Spaltenzahl und Semikolon-Trennung der Vorlage prüfen.",
+                ))
+            }
         };
         let id = number(key)
             .filter(|n| *n > 0)
@@ -114,10 +135,11 @@ fn parse(bytes: &[u8]) -> Checked<Vec<Record>> {
             number(pause).ok_or_else(|| invalid(line, "Pause in ganzen Minuten angeben."))?;
         domain::interval(start, end, break_minutes)
             .map_err(|_| invalid(line, "Beginn, Ende und Pausendauer prüfen."))?;
-        if !keys.insert((id, day)) {
+        if !keys.insert((id, day.to_owned())) {
             return Err(invalid(line, "Mitarbeiter und Datum kommen mehrfach vor."));
         }
         rows.push(Record {
+            identity,
             line,
             id,
             date: day.into(),
@@ -136,7 +158,9 @@ fn parse(bytes: &[u8]) -> Checked<Vec<Record>> {
 
 #[derive(PartialEq, sqlx::FromRow)]
 struct Stored {
-    person: String,
+    first_name: String,
+    last_name: String,
+    address: Option<String>,
     active: bool,
     revision: Option<i64>,
     start: Option<i64>,
@@ -152,7 +176,7 @@ async fn snapshot(conn: &mut SqliteConnection, rows: &[Record]) -> Checked<Vec<S
     let mut state = Vec::with_capacity(rows.len());
     for row in rows {
         let stored = sqlx::query_as::<_, Stored>(
-            "SELECT first_name || ' ' || last_name || ' · ID ' || e.id AS person, e.active,
+            "SELECT e.first_name,e.last_name,e.address,e.active,
  t.revision,t.start_time AS start,t.end_time AS end,t.break_minutes AS pause
  FROM employees e LEFT JOIN time_entries t ON t.employee_id=e.id AND t.work_date=? WHERE e.id=?",
         )
@@ -161,6 +185,19 @@ async fn snapshot(conn: &mut SqliteConnection, rows: &[Record]) -> Checked<Vec<S
         .fetch_optional(&mut *conn)
         .await?
         .ok_or_else(|| invalid(row.line, "Unbekannte Mitarbeiter-ID."))?;
+        let expected = [
+            stored.last_name.as_str(),
+            stored.first_name.as_str(),
+            stored.address.as_deref().unwrap_or(""),
+        ];
+        if row
+            .identity
+            .iter()
+            .zip(expected)
+            .any(|(given, value)| !given.is_empty() && given != value)
+        {
+            return Err(invalid(row.line,"Name oder Adresse passt nicht zur Mitarbeiter-ID. Bitte unter „Mitarbeiter“ prüfen."));
+        }
         if !stored.active && stored.revision.is_none() {
             return Err(invalid(
                 row.line,
@@ -218,7 +255,10 @@ impl Batch {
                 Some(h) if h == row.hours => view.identical += 1,
                 Some(before) => view.conflicts.push(Conflict {
                     line: row.line,
-                    person: current.person.clone(),
+                    person: format!(
+                        "{} {} · ID {}",
+                        current.first_name, current.last_name, row.id
+                    ),
                     date: row.date.clone(),
                     before,
                     after: row.hours.clone(),
@@ -317,7 +357,7 @@ pub async fn finish_csv(
 mod tests {
     use super::*;
     fn records(s: &str) -> Checked<Vec<Record>> {
-        parse(format!("\u{feff}{HEADER}\r\n{s}").as_bytes())
+        parse(format!("\u{feff}{LEGACY}\r\n{s}").as_bytes())
     }
     #[test]
     fn format_and_limits() {
@@ -338,6 +378,28 @@ mod tests {
         assert!(parse(&[255]).is_err());
         assert!(parse(b"wrong").is_err());
         assert!(parse(&vec![0; LIMIT as usize + 1]).is_err());
+    }
+    #[tokio::test]
+    async fn template_identity() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = storage::open(&dir.path().join("db")).await.unwrap();
+        sqlx::query("INSERT INTO employees(first_name,last_name,address) VALUES('Jörg','Test','Weg 1; Köln')").execute(&db).await.unwrap();
+        for (person, ok) in [
+            (r#"Test;Jörg;"Weg 1; Köln""#, true),
+            (";;", true),
+            ("Test;Jörg;Weg 2", false),
+            ("Falsch;Jörg;", false),
+            ("Test;Anna;", false),
+        ] {
+            let csv = format!("{HEADER}\r\n2026-03-16;{person};07:00;16:00;60;1");
+            let rows = parse(csv.as_bytes()).unwrap();
+            assert_eq!(
+                snapshot(&mut db.acquire().await.unwrap(), &rows)
+                    .await
+                    .is_ok(),
+                ok
+            );
+        }
     }
     async fn preview(db: &SqlitePool, s: &str) -> Checked<(Batch, Preview)> {
         let mut batch = Batch {

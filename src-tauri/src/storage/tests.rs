@@ -3,6 +3,7 @@ fn person(name: &str) -> Input {
     Input {
         id: None,
         first_name: name.into(),
+        address: None,
         last_name: "Probe".into(),
         active: true,
         revision: None,
@@ -119,11 +120,19 @@ async fn upgrade_history_and_restore() {
         .run(&old)
         .await
         .unwrap();
-    put(&old, person("Alt")).await.unwrap();
+    // Seed the original schema without calling application code that needs newer columns.
     let d = "2024-02-29";
-    save(&old, d, vec![shift("1", None)]).await.unwrap();
+    sqlx::raw_sql(
+        "INSERT INTO employees(first_name,last_name) VALUES('Alt','Probe');
+    INSERT INTO time_entries(employee_id,work_date,start_time,end_time,break_minutes)
+    VALUES(1,'2024-02-29',420,960,60);",
+    )
+    .execute(&old)
+    .await
+    .unwrap();
     old.close().await;
     let db = open(&path).await.unwrap();
+    assert_eq!(list(&db).await.unwrap()[0].address, None);
     let change = || Change {
         end: "15:00".into(),
         ..shift("1", Some(1))
@@ -163,4 +172,33 @@ async fn upgrade_history_and_restore() {
         .await
         .unwrap();
     assert_eq!(list(&db).await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn optional_address() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = open(&dir.path().join("db")).await.unwrap();
+    let change = |rev: Option<i64>, value: &str| Input {
+        id: rev.map(|_| "1".into()),
+        revision: rev,
+        address: Some(value.into()),
+        ..person("Test")
+    };
+    for bad in ["A\nB", &"a".repeat(251)] {
+        assert!(put(&db, change(None, bad)).await.is_err())
+    }
+    let p = put(&db, change(None, "  Testweg 1  ")).await.unwrap();
+    assert_eq!(p.address.as_deref(), Some("Testweg 1"));
+    put(&db, change(Some(1), "Testweg 2")).await.unwrap();
+    let file = dir.path().join("backup");
+    crate::backup::save(&db, &file).await.unwrap();
+    put(&db, change(Some(2), "  ")).await.unwrap();
+    assert_eq!(list(&db).await.unwrap()[0].address, None);
+    crate::backup::restore(&db, &file, &dir.path().join("before"))
+        .await
+        .unwrap();
+    assert_eq!(
+        list(&db).await.unwrap()[0].address.as_deref(),
+        Some("Testweg 2")
+    );
 }

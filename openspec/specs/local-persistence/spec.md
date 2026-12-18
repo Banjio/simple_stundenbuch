@@ -28,3 +28,9 @@ Die App SHALL alle gespeicherten Personen, Zeiten, Korrekturen und die Vorlage k
 #### Scenario: Schutz
 - **WHEN** abgebrochen wird, die Prüfsumme oder Struktur ungültig ist oder Schreiben scheitert
 - **THEN** bleibt der aktuelle Bestand unverändert und die App meldet keinen Erfolg
+
+### Requirement: F11a Sicherung mit Adresse
+Die App SHALL optionale Adressen sichern und alte Sicherungen weiter einlesen.
+#### Scenario: Wiederherstellung
+- **WHEN** eine Sicherung vor oder nach der Erweiterung geladen wird
+- **THEN** entsprechen die Adressen dem gesicherten Stand und bei alten Sicherungen sind sie leer.

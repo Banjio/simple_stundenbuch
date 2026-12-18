@@ -29,3 +29,7 @@ F08–F10, Q01–Q06. Kalenderzeiträume und freie Auswahl, Personenfilter einsc
 ## 2026-12-18 – M4 CSV-Import
 
 [F16a–c](specs/time-import/spec.md), Q01–Q06. Lokale Vorlage, Dateiprüfung, Konfliktvergleich und atomare Übernahme mit Korrekturverlauf. Linux, Windows 11 x64 in KVM und Android 16 im x86_64-Emulator geprüft. Optionale Sprachfunktionen zurückgestellt. [Archiv](changes/archive/2026-12-18-import-working-hours/) · [Prüfbericht](changes/archive/2026-12-18-import-working-hours/verification.md).
+
+## 2026-12-18 – M4 Mitarbeiteradresse und CSV-Vorlage
+
+[F01a](specs/employee-management/spec.md), [F11a](specs/local-persistence/spec.md), [F16a](specs/time-import/spec.md), Q01–Q06. Optionale Adresse, kompatible Wiederherstellung und direkte CSV-Vorlage mit Personenabgleich. [Archiv und Plattformtests](changes/archive/2026-12-18-extend-employee-template/verification.md).

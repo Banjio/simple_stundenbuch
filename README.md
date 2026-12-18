@@ -83,18 +83,26 @@ Für die Abnahme ein leeres Windows-Testprofil verwenden. Offline installieren, 
 
 Die [Android-Anleitung](docs/instructions/plattformtests.md#android-app-bauen-und-prüfen) beschreibt den x86_64-Testbuild und die Installation auf dem Emulator. Auf Android öffnet **Sicherung → Letzte Sicherheitskopie öffnen** den vor der letzten Wiederherstellung gesicherten Stand zur Bestätigung.
 
+## Mitarbeiteradresse
+
+Unter **Mitarbeiter → Bearbeiten** kannst du eine Adresse in einer Zeile mit bis zu 250 Zeichen speichern. Leere das Feld und speichere erneut, um die Adresse zu entfernen. Die Adresse bleibt beim Archivieren erhalten. Bestehende Mitarbeiter benötigen keine Nachpflege.
+
+Sicherungen enthalten auch die Adressen und sind unverschlüsselt. Ältere Sicherungen lassen sich weiterhin einlesen und ersetzen den Bestand durch Personen ohne Adresse. Für neue Sicherungen benötigst du die aktualisierte App.
+
 ## Arbeitszeiten aus CSV importieren
 
 1. Prüfe unter **Mitarbeiter** die IDs dieser Installation. Dieselbe Nummer kann auf einem anderen Gerät zu einer anderen Person gehören. Erstelle vor größeren Änderungen eine Sicherung.
-2. Öffne in der **Stundenerfassung** bei vorhandenen Mitarbeitern **CSV importieren → CSV-Vorlage herunterladen**. Speichere oder verwirf zuvor offene Entwürfe.
+2. Wähle **Stundenerfassung → CSV-Vorlage herunterladen**. Die leere Vorlage enthält nur die Kopfzeile. Sie ist auch vor dem Anlegen der ersten Person verfügbar.
 3. Behalte die Kopfzeile bei. Speichere die Datei als UTF-8 mit Semikolon. Formatiere Datum und Zeiten im Tabellenprogramm als Text, damit führende Nullen erhalten bleiben. Beispiel für acht Nettostunden mit einer Stunde Pause
 
    ```csv
-   Mitarbeiter-ID;Arbeitsdatum;Beginn;Ende;Pause (Min.)
-   1;2026-03-16;07:00;16:00;60
+   Tag;Nachname;Vorname;Adresse;Beginn;Ende;Pause (Min.);Mitarbeiter-ID
+   2026-03-16;Muster;Test;Testweg 1, 12345 Teststadt;07:00;16:00;60;1
    ```
 
-4. Wähle **CSV auswählen**. Bis zu 10 000 Buchungen und 4 MiB pro Datei sind möglich. Jeder Tag darf pro ID nur einmal vorkommen. Für archivierte Personen lassen sich nur bestehende Buchungen korrigieren. Bei einem Fehler die angezeigte Zeile prüfen und die Datei erneut auswählen.
+   Nachname, Vorname und Adresse dürfen leer bleiben. Wenn du sie einträgst, müssen sie mit der jeweiligen ID übereinstimmen. Änderungen an Stammdaten sind nur in der Mitarbeiterverwaltung möglich. Bei einem Semikolon in der Adresse umschließe das ganze Feld mit doppelten Anführungszeichen. Die bisherige fünfspaltige Vorlage funktioniert weiterhin.
+
+4. Wähle **CSV importieren → CSV auswählen**. Bis zu 10 000 Buchungen und 4 MiB pro Datei sind möglich. Jeder Tag darf pro ID nur einmal vorkommen. Für archivierte Personen lassen sich nur bestehende Buchungen korrigieren. Bei einem Fehler die angezeigte Zeile prüfen und die Datei erneut auswählen.
 5. Bestätige die Vorschau. **Überschreiben** protokolliert alle angezeigten Änderungen unter **Korrekturen**. **Ignorieren** behält die gespeicherten Werte. Beide Optionen übernehmen neue Buchungen. Identische Einträge bleiben unverändert. **Abbrechen** verwirft die gesamte Auswahl. Bei zwischenzeitlichen Änderungen die aktualisierte Vorschau erneut prüfen.
 
 Die App übernimmt den beim Auswählen gelesenen Stand. Nach einer Änderung in der Tabellenkalkulation die Datei erneut auswählen. Die CSV aus **Auswertungen** hat zusätzliche Spalten und eignet sich nicht als Importvorlage.

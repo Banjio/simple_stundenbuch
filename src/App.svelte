@@ -37,6 +37,7 @@
     person = $state<Employee>(),
     first = $state(""),
     last = $state(""),
+    address = $state(""),
     problem = $state("");
   let next: () => void = () => {},
     sequence = 0;
@@ -90,6 +91,7 @@
     failed = false;
     error = "";
     status = "";
+    templateMessage = "";
     staff = toStaff;
     date = target;
     try {
@@ -175,6 +177,7 @@
     mode = remove ? "archive" : "edit";
     first = p?.firstName ?? "";
     last = p?.lastName ?? "";
+    address = p?.address ?? "";
     problem = "";
     await tick();
     dialog.showModal();
@@ -194,6 +197,7 @@
         ...person,
         firstName: first.trim(),
         lastName: last.trim(),
+        address: address.trim() || null,
         active: mode !== "archive",
       });
       dialog.close();
@@ -213,7 +217,7 @@
             "Die Datenbank ist schreibgeschützt. Bitte Schreibzugriff auf den Datenordner prüfen.";
           break;
         case "invalid":
-          problem = "Bitte Vor- und Nachname auf ungültige Zeichen prüfen.";
+          problem = "Bitte Namen und Adresse auf ungültige Zeichen prüfen.";
           break;
         default:
           problem =
@@ -343,11 +347,33 @@
       busy = false;
     }
   }
+  let templateMessage = $state("");
+  async function downloadTemplate() {
+    if (busy) return;
+    busy = true;
+    templateMessage = "";
+    try {
+      const path = await api.template();
+      templateMessage = path
+        ? "Vorlage gespeichert unter " + path
+        : "Speichern abgebrochen.";
+    } catch {
+      templateMessage =
+        "Vorlage konnte nicht gespeichert werden. Bitte einen freien Dateinamen wählen.";
+    } finally {
+      busy = false;
+    }
+  }
   function describe(h: Hours) {
     return h.start + "–" + h.end + " · " + h.breakMinutes + " min Pause";
   }
 </script>
 
+{#snippet templateButton()}
+  <button disabled={busy} onclick={downloadTemplate}
+    >CSV-Vorlage herunterladen</button
+  >
+{/snippet}
 <header>
   <nav>
     <strong
@@ -447,8 +473,12 @@
             >{/each}
         </div>
         {#each visible as p (p.id)}<div class="person">
-            <b>{p.firstName} {p.lastName} · ID {p.id}</b>{#if p.active}<button
-                onclick={() => edit(p)}>Bearbeiten</button
+            <b
+              >{p.firstName}
+              {p.lastName} · ID {p.id}{#if p.address}<span class="address"
+                  >{p.address}</span
+                >{/if}</b
+            >{#if p.active}<button onclick={() => edit(p)}>Bearbeiten</button
               ><button onclick={() => edit(p, true)}>Archivieren</button>{/if}
           </div>
         {:else}<p class="empty">
@@ -462,6 +492,8 @@
         <button class="primary" onclick={() => edit()}
           >Ersten Mitarbeiter anlegen</button
         >
+        {@render templateButton()}
+        {#if templateMessage}<p role="status">{templateMessage}</p>{/if}
       </div>
     {:else}
       <div class="tools">
@@ -474,6 +506,7 @@
         <button disabled={busy} onclick={() => tools("history")}
           >Korrekturen</button
         >
+        {@render templateButton()}
         <button
           bind:this={importButton}
           disabled={busy}
@@ -485,6 +518,7 @@
             })}>CSV importieren</button
         >
       </div>
+      {#if templateMessage}<p role="status">{templateMessage}</p>{/if}
       <div class="panel book">
         <div class="row heading">
           <span>Mitarbeiter</span><span>Beginn</span><span>Ende</span><span
@@ -700,6 +734,14 @@
             id="last"
             maxlength="100"
             bind:value={last}
+            disabled={busy}
+          /></label
+        ><label
+          >Adresse (optional)<input
+            id="address"
+            maxlength="250"
+            placeholder="Straße, Hausnummer, PLZ und Ort"
+            bind:value={address}
             disabled={busy}
           /></label
         >{/if}

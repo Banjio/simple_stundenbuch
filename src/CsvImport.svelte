@@ -126,8 +126,9 @@
   </div>
 {:else}
   <p>
-    Die Mitarbeiter-ID findest du unter „Mitarbeiter“. Prüfe die Zuordnung für
-    dieses Gerät.
+    Die Mitarbeiter-ID findest du unter „Mitarbeiter“. Nachname, Vorname und
+    Adresse sind optional. Wenn du sie einträgst, müssen sie zur ID passen. Der
+    Import ändert nur Arbeitszeiten.
   </p>
   <button disabled={busy} onclick={() => run("template")}
     >CSV-Vorlage herunterladen</button
@@ -136,7 +137,7 @@
     Je Person und Tag eine Zeile. Verwende JJJJ-MM-TT für das Arbeitsdatum,
     HH:MM für Beginn und Ende und ganze Minuten für die Pause.
   </p>
-  <code>1;2026-03-16;07:00;16:00;60</code>
+  <code>2026-03-16;Muster;Test;Testweg 1;07:00;16:00;60;1</code>
   <p>
     CSV mit Semikolon und UTF-8, bis 4 MiB und 10 000 Buchungen. Vor dem
     Speichern siehst du eine Vorschau.

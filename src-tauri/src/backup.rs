@@ -16,12 +16,15 @@ type Correction = (i64, i64, String, i64, i64, i64, i64, i64, i64);
 struct Snapshot {
     version: u8,
     people: Vec<Person>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    addresses: Option<std::collections::BTreeMap<i64, String>>,
     entries: Vec<Entry>,
     corrections: Vec<Correction>,
     standard: Vec<(i64, i64, i64, i64)>,
 }
 async fn snapshot(conn: &mut SqliteConnection) -> Result<Snapshot> {
-    Ok(Snapshot{version:1,
+    Ok(Snapshot{version:2,
+    addresses:Some(sqlx::query_as("SELECT id,address FROM employees WHERE address IS NOT NULL").fetch_all(&mut *conn).await?.into_iter().collect()),
     people:sqlx::query_as("SELECT id,first_name,last_name,active,revision,created_at,updated_at FROM employees ORDER BY id").fetch_all(&mut *conn).await?,
     entries:sqlx::query_as("SELECT id,employee_id,work_date,start_time,end_time,break_minutes,revision,created_at,updated_at FROM time_entries ORDER BY id").fetch_all(&mut *conn).await?,
     corrections:sqlx::query_as("SELECT id,entry_id,changed_at,old_start,old_end,old_pause,new_start,new_end,new_pause FROM corrections ORDER BY id").fetch_all(&mut *conn).await?,
@@ -42,9 +45,14 @@ fn read(path: &Path) -> Result<Snapshot> {
     {
         return Err(Error::Invalid);
     }
-    let data: Snapshot = serde_json::from_slice(&bytes[32..]).map_err(|_| Error::Invalid)?;
-    if data.version != 1 {
-        return Err(Error::Invalid);
+    let mut data: Snapshot = serde_json::from_slice(&bytes[32..]).map_err(|_| Error::Invalid)?;
+    match (data.version, &data.addresses) {
+        (1, None) => {
+            data.version = 2;
+            data.addresses = Some(Default::default());
+        }
+        (2, Some(_)) => {}
+        _ => return Err(Error::Invalid),
     }
     Ok(data)
 }
@@ -91,7 +99,12 @@ pub async fn restore(db: &SqlitePool, path: &Path, safety: &Path) -> Result<()> 
         {
             return Err(Error::Invalid);
         }
-        sqlx::query("INSERT INTO employees VALUES(?,?,?,?,?,?,?)")
+        let address = data
+            .addresses
+            .as_ref()
+            .and_then(|map| map.get(id))
+            .map(String::as_str);
+        sqlx::query("INSERT INTO employees(id,first_name,last_name,active,revision,created_at,updated_at,address) VALUES(?,?,?,?,?,?,?,?)")
             .bind(id)
             .bind(a)
             .bind(b)
@@ -99,6 +112,7 @@ pub async fn restore(db: &SqlitePool, path: &Path, safety: &Path) -> Result<()> 
             .bind(rev)
             .bind(created)
             .bind(updated)
+            .bind(crate::domain::normalize_address(address)?)
             .execute(&mut *tx)
             .await?;
     }
@@ -150,6 +164,33 @@ pub async fn restore(db: &SqlitePool, path: &Path, safety: &Path) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn restore_v1() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = crate::storage::open(&dir.path().join("db")).await.unwrap();
+        sqlx::query(
+            "INSERT INTO employees(first_name,last_name,address) VALUES('A','Test','Testweg')",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        let mut old = snapshot(&mut db.acquire().await.unwrap()).await.unwrap();
+        old.version = 1;
+        old.addresses = None;
+        let bytes = serde_json::to_vec(&old).unwrap();
+        let file = dir.path().join("old");
+        std::fs::write(&file, [Sha256::digest(&bytes).to_vec(), bytes].concat()).unwrap();
+        restore(&db, &file, &dir.path().join("before"))
+            .await
+            .unwrap();
+        assert_eq!(
+            snapshot(&mut db.acquire().await.unwrap())
+                .await
+                .unwrap()
+                .addresses,
+            Some(Default::default())
+        );
+    }
     #[tokio::test]
     async fn rollback_on_invalid_interval() {
         let dir = tempfile::tempdir().unwrap();

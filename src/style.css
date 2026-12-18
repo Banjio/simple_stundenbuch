@@ -444,3 +444,16 @@ article {
 dialog.csv {
   width: 560px;
 }
+.address {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.person b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+main p[role="status"] {
+  overflow-wrap: anywhere;
+}

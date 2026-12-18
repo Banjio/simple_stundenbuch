@@ -2,6 +2,7 @@ export type Employee = {
   id: string;
   firstName: string;
   lastName: string;
+  address: string | null;
   active: boolean;
   revision: number;
 };

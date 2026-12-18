@@ -23,6 +23,13 @@ impl From<sqlx::Error> for Error {
         }
     }
 }
+pub fn normalize_address(value: Option<&str>) -> Result<Option<&str>> {
+    let address = value.map(str::trim).filter(|s| !s.is_empty());
+    if address.is_some_and(|s| s.chars().count() > 250 || s.chars().any(char::is_control)) {
+        return Err(Error::Invalid);
+    }
+    Ok(address)
+}
 pub fn date(value: &str) -> Result<()> {
     if value.len() != 10
         || value.starts_with("0000")
