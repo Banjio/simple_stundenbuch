@@ -1,0 +1,259 @@
+name: Stundenbuch Release
+run-name: Release-Entwurf für ${{ inputs.tag || github.ref_name }}
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Vorhandener Tag, z. B. v0.1.0-alpha.1'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag prüfen und exakten Stand auswählen
+        id: version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo 'Manuelle Läufe bitte auf main starten.' >&2
+            exit 1
+          fi
+          number='(0|[1-9][0-9]*)'
+          if ! [[ "$TAG" =~ ^v$number\.$number\.$number(-(alpha|beta|rc)\.$number)?$ ]]; then
+            echo 'Erwartet vX.Y.Z oder vX.Y.Z-alpha.N, -beta.N, -rc.N.' >&2
+            exit 1
+          fi
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$commit" = "$GITHUB_SHA"
+          fi
+          git checkout --detach "$commit"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Frontend und Browser
+        env:
+          CHROMIUM: /usr/bin/google-chrome
+        run: |
+          npm ci
+          npm run format
+          npm run lint
+          npm run check
+          npm test
+          npm run build
+          npm run ui
+      - name: Rust und SQLite
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+          rustup toolchain install 1.87.0 --profile minimal --component rustfmt,clippy
+          cd src-tauri
+          cargo +1.87.0 fmt -- --check
+          cargo +1.87.0 clippy --locked --all-targets -- -D warnings
+          cargo +1.87.0 test --locked
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-24.04
+          - platform: windows
+            os: windows-2022
+          - platform: android
+            os: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - name: Build vorbereiten
+        shell: bash
+        run: |
+          rustup toolchain install 1.87.0 --profile minimal
+          rustup override set 1.87.0
+          npm ci
+          mkdir output
+          node -e "require('fs').writeFileSync('release.json', JSON.stringify({version:process.env.TAG.slice(1)}))"
+      - name: Linux x64 AppImage
+        if: matrix.platform == 'linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          NO_STRIP: 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64 file
+          jq '.bundle = {active:true,icon:["icons/icon.png"]}' release.json > linux.json
+          node_modules/.bin/tauri build --ci --config linux.json --bundles appimage -- --locked
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "output/Stundenbuch-$TAG-linux-x64.AppImage"
+      - name: Windows x64 NSIS
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          node_modules/.bin/tauri build --ci --config release.json --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe "output/Stundenbuch-$TAG-windows-x64-setup.exe"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android ARM64
+        if: matrix.platform == 'android'
+        run: |
+          rustup target add aarch64-linux-android
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" "ndk;27.3.13750724"
+          export NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+          export ANDROID_NDK_HOME="$NDK_HOME"
+          jq --argjson code "$((10000 + GITHUB_RUN_NUMBER))" '.bundle.android.versionCode = $code' release.json > android.json
+          node_modules/.bin/tauri android build --ci --apk --target aarch64 --config android.json
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*-unsigned.apk output/unsigned.apk
+      - name: Paket für den Transport verschlüsseln
+        shell: bash
+        env:
+          TRANSFER: ${{ secrets.RELEASE_TRANSFER_KEY }}
+        run: |
+          set -euo pipefail
+          : "${TRANSFER:?RELEASE_TRANSFER_KEY fehlt}"
+          for file in output/*; do
+            printf '%s' "$TRANSFER" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$file.gpg" "$file"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-${{ matrix.platform }}
+          path: output/*.gpg
+          if-no-files-found: error
+          retention-days: 3
+
+  sign:
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-android
+      - name: APK entschlüsseln
+        env:
+          TRANSFER: ${{ secrets.RELEASE_TRANSFER_KEY }}
+        run: |
+          mkdir output
+          printf '%s' "$TRANSFER" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output unsigned.apk --decrypt unsigned.apk.gpg
+      - name: Android-Werkzeuge
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: APK signieren und prüfen
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE:?ANDROID_KEYSTORE_BASE64 fehlt}" "${STORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD fehlt}"
+          umask 077
+          key="$RUNNER_TEMP/stundenbuch.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk="Stundenbuch-$TAG-android-arm64.apk"
+          "$tools/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias stundenbuch --ks-pass env:STORE_PASSWORD --out "$apk" aligned.apk
+          unset STORE_PASSWORD
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > manifest.txt
+          grep -F "native-code: 'arm64-v8a'" manifest.txt
+          grep -F "versionName='${TAG#v}'" manifest.txt
+          mv "$apk" output/
+      - name: Paket für den Transport verschlüsseln
+        shell: bash
+        env:
+          TRANSFER: ${{ secrets.RELEASE_TRANSFER_KEY }}
+        run: |
+          set -euo pipefail
+          : "${TRANSFER:?RELEASE_TRANSFER_KEY fehlt}"
+          for file in output/*; do
+            printf '%s' "$TRANSFER" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "$file.gpg" "$file"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-android
+          path: output/*.gpg
+          if-no-files-found: error
+          retention-days: 3
+
+  draft:
+    needs: [check, build, sign]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: '{build-linux,build-windows,signed-android}'
+          merge-multiple: true
+          path: assets
+      - name: Downloads entschlüsseln
+        env:
+          TRANSFER: ${{ secrets.RELEASE_TRANSFER_KEY }}
+        run: |
+          cd assets
+          for file in *.gpg; do
+            printf '%s' "$TRANSFER" | gpg --batch --pinentry-mode loopback --passphrase-fd 0 --output "${file%.gpg}" --decrypt "$file"
+          done
+      - name: Unveröffentlichten Entwurf erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          set -euo pipefail
+          cd assets
+          files=("Stundenbuch-$TAG-linux-x64.AppImage" "Stundenbuch-$TAG-windows-x64-setup.exe" "Stundenbuch-$TAG-android-arm64.apk")
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$TAG" --jq .sha)" = "$COMMIT"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name' > existing.txt
+          if grep -Fxq "$TAG" existing.txt; then
+            echo 'Für diesen Tag existiert bereits ein Release oder Entwurf.' >&2
+            exit 1
+          fi
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft "${flags[@]}" \
+            --title "Stundenbuch $TAG" --notes "Build aus Commit $COMMIT. Windows x64 benötigt WebView2. Android erfordert ARM64." \
+            "${files[@]}" SHA256SUMS.txt
